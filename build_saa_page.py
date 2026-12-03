@@ -6,6 +6,7 @@ already sits at 15.4 MB against a 16 MB cap; this is continuous-time data
 answering a different question, and it fits in about a tenth of a megabyte.
 
 Input:  site/saa_profiles.json   (extract_saa.py)
+        site/saa_decay.json      (fit_saa_decay.py)
 Output: site/saa.html
 """
 import base64
@@ -14,6 +15,7 @@ import json
 import os
 
 SRC = "site/saa_profiles.json"
+DECAY = "site/saa_decay.json"
 OUT = "site/saa.html"
 
 ACCENT = "#2f6fd0"
@@ -363,18 +365,57 @@ def main():
         data = json.load(handle)
 
     fit = data["fit"]
-    nai_tau = sorted(fit[d]["tau"] for d in NAI if d in fit)
-    rows = []
-    for det in NAI + BGO:
-        f = fit.get(det)
-        if not f:
-            continue
-        rows.append(
-            f'<tr{" class=bgo" if det in BGO else ""}><td class="m">{det}</td>'
-            f'<td class="n">{f["A"]:,.0f}</td><td class="n">{f["tau"]:.2f}</td>'
-            f'<td class="n">{f["B"]:,.0f}</td>'
-            f'<td class="n">{f["A"]/f["B"]:.2f}</td>'
-            f'<td class="n">{f["peak_excess"]:+.1f}%</td></tr>')
+    with open(DECAY) as handle:
+        decay = json.load(handle)
+
+    # Pooled decay constants, week by week. No per-detector constants: they
+    # do not reproduce between halves of the window (fit_saa_decay.py).
+    pooled = decay["pooled"]
+    nai, bgo = pooled["nai"], pooled["bgo"]
+    px, mx = pooled["nai_px"], pooled["nai_mx"]
+    split, chi2 = decay["split"], decay["nai_consistency"]["chi2"]
+
+    def day_label(d):
+        return datetime.date(2000 + int(d[:2]), int(d[2:4]),
+                             int(d[4:])).strftime("%-d %b")
+
+    week_heads = "".join(
+        f'<th style="text-align:right">{day_label(a)}&ndash;{day_label(b)}</th>'
+        for a, b in decay["weeks"])
+
+    def decay_row(label, dets, g, cls=""):
+        weekly = "".join(
+            '<td class="n">&mdash;</td>' if v is None
+            else f'<td class="n">{v:.1f}</td>' for v in g["weekly"])
+        lo, hi = g["tau_68"]
+        return (f'<tr{cls}><td>{label}</td><td class="m">{dets}</td>'
+                f'<td class="n">{g["tau"]:.1f}</td>'
+                f'<td class="n">{lo:.1f}&ndash;{hi:.1f}</td>{weekly}</tr>')
+
+    rows = [
+        decay_row("NaI, all twelve", "n0&ndash;nb", nai),
+        decay_row("BGO, both", "b0 b1", bgo, " class=bgo"),
+        '<tr><td colspan="7" class="sub">The NaI split by side of the '
+        'spacecraft</td></tr>',
+        decay_row("+X side", "n0&ndash;n5", px),
+        decay_row("&minus;X side", "n6&ndash;nb", mx),
+    ]
+    span = lambda g: (min(v for v in g["weekly"] if v is not None),
+                      max(v for v in g["weekly"] if v is not None))
+    nai_lo, nai_hi = span(nai)
+    bgo_lo, bgo_hi = span(bgo)
+
+    # How far each fold sits below its own late level once the fast decay is
+    # over: the baseline is not flat, and that is what tau cannot absorb.
+    import numpy as np
+    t_fold = np.asarray(data["t"], dtype=float)
+
+    def dip(det):
+        r = np.array([np.nan if v is None else v for v in data["fold"][det]])
+        mid = np.nanmedian(r[(t_fold >= 30) & (t_fold < 45)])
+        late = np.nanmedian(r[(t_fold >= 55) & (t_fold < 70)])
+        return 100 * (1 - mid / late)
+    dip_n0, dip_n6 = dip("n0"), dip("n6")
 
     # Excess per energy channel at a few delays, for the table under the chart.
     import numpy as np
@@ -394,7 +435,7 @@ def main():
             f'<td class="n">{rate(0,1)}</td>'
             f'<td class="n">{rate(2,5)}</td>'
             f'<td class="n">{rate(10,20)}</td>'
-            f'<td class="n">{rate(60,90)}</td></tr>')
+            f'<td class="n">{rate(40,70)}</td></tr>')
     chan_rows = "".join(chan_rows)
 
     # The all-detector grid. One shared vertical scale across the twelve NaI
@@ -616,6 +657,11 @@ def main():
   td.n {{ text-align:right; font-family:var(--mono); }}
   td.m {{ font-family:var(--mono); font-weight:650; }}
   tr.bgo td {{ color:var(--hot); }}
+  td.sub {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--muted); font-weight:650; padding-top:.9rem; }}
+  code {{ font-family:var(--mono); font-size:.92em; }}
+  .tscroll {{ overflow-x:auto; }}
+  .tscroll th, .tscroll td {{ white-space:nowrap; }}
   .tiles {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
     gap:.8rem; margin:1.2rem 0; }}
   .tile {{ background:var(--surface-2); border-radius:10px; padding:.8rem .9rem; }}
@@ -655,10 +701,12 @@ def main():
     <span class="k">SAA passages measured</span></div>
   <div class="tile"><span class="v">+{fit['n0']['peak_excess']:.0f}%</span>
     <span class="k">excess on n0 right after an exit</span></div>
-  <div class="tile"><span class="v">{nai_tau[len(nai_tau)//2]:.1f} min</span>
-    <span class="k">median NaI decay constant</span></div>
-  <div class="tile"><span class="v">{fit['b0']['tau']:.0f} min</span>
-    <span class="k">BGO decay constant, b0</span></div>
+  <div class="tile"><span class="v">{nai_lo:.0f}&ndash;{nai_hi:.0f} min</span>
+    <span class="k">NaI decay constant, all twelve together, range of
+      weekly fits</span></div>
+  <div class="tile"><span class="v">{bgo_lo:.0f}&ndash;{bgo_hi:.0f} min</span>
+    <span class="k">BGO decay constant, both together, range of weekly
+      fits</span></div>
 </div>
 
 <h2>Why it comes and goes</h2>
@@ -764,11 +812,12 @@ def main():
       <th style="text-align:right">0&ndash;1 min</th>
       <th style="text-align:right">2&ndash;5 min</th>
       <th style="text-align:right">10&ndash;20 min</th>
-      <th style="text-align:right">60&ndash;90 min</th></tr>
+      <th style="text-align:right">40&ndash;70 min</th></tr>
   {chan_rows}
 </table>
   <p class="cap">Counts/s at each delay after the exit. The last column is
-    the settled level an hour or more later, for comparison.</p>
+    the level once the activation has died away and before the approach to
+    the next passage, for comparison.</p>
 </div>
 
 <h2>Every detector, every energy range</h2>
@@ -805,29 +854,69 @@ def main():
 </div>
 
 <h2>Fitted decay</h2>
+<div class="card warn">
+  <p><strong>Correction, 3 December 2026.</strong> From 9 November until
+    today this section listed a separate decay constant for each of the
+    fourteen detectors, 1.25 to 7.76 minutes across the twelve NaI, and the
+    summary at the top quoted their median. Those numbers are withdrawn.
+    Fitted again on the first and the last half of the same three weeks,
+    the twelve NaI values do not reproduce. They are, if anything,
+    reversed (Spearman {split['rho']:+.2f} between halves), so a value
+    fitted to one detector is not a property of that detector. The table
+    below replaces it.</p>
+</div>
 <div class="card">
-<table>
-  <tr><th>Detector</th><th style="text-align:right">Amplitude A</th>
-      <th style="text-align:right">tau (min)</th>
-      <th style="text-align:right">Baseline B</th>
-      <th style="text-align:right">A/B</th>
-      <th style="text-align:right">Peak excess</th></tr>
+<div class="tscroll"><table>
+  <tr><th>Fitted together</th><th>Detectors</th>
+      <th style="text-align:right">tau, all {len(decay['days'])} days</th>
+      <th style="text-align:right">Day bootstrap</th>
+      {week_heads}</tr>
   {''.join(rows)}
-</table>
-  <p class="cap">A single exponential A&middot;exp(&minus;t/tau) + B fitted
-    over the first hour. Peak excess is the first half-minute measured against
-    the 60&ndash;90 minute level.</p>
+</table></div>
+  <p class="cap">Decay constants in minutes, from A&middot;exp(&minus;t/tau)
+    + B fitted to the median of every passage stacked on its exit,
+    0&ndash;{decay['fit_max']:.0f} minutes, rates in units of each day's own
+    median. Day bootstrap: the 16th&ndash;84th percentile of
+    {nai['n_boot']} refits on days drawn with replacement. The last three
+    columns fit each week on its own. Computed by
+    <code>fit_saa_decay.py</code>.</p>
+</div>
+<div class="card">
+  <p>Within any one stretch the detectors really do differ. With errors
+    from resampling whole days, the twelve NaI values scatter about the
+    pooled one at &chi;&sup2; &asymp; {chi2:.0f} for 12 degrees of freedom,
+    far beyond chance. What they do not do is hold still, and the pattern
+    shows once the detectors are grouped by the side of the spacecraft
+    they face. The six on the +X side go from {px['weekly'][0]:.1f} minutes
+    in the first week to {px['weekly'][1]:.1f} and {px['weekly'][2]:.1f} in
+    the next two, while the six on the &minus;X side climb from
+    {mx['weekly'][0]:.1f} to {mx['weekly'][1]:.1f} to
+    {mx['weekly'][2]:.1f}. Crystals do not change in a week; the
+    spacecraft's attitude does. The likeliest explanation is a background
+    that depends on which way a side faces, which a single exponential can
+    only absorb into tau. That has not been tested.</p>
+  <p>Fitting all twelve NaI together partly cancels the two sides, but not
+    entirely: the pooled value still moves from {nai['weekly'][0]:.1f} to
+    {nai['weekly'][2]:.1f} minutes from week to week, outside the day
+    bootstrap's {nai['tau_68'][0]:.1f}&ndash;{nai['tau_68'][1]:.1f}. Days
+    within three weeks are not independent of a slowly turning geometry,
+    so the bootstrap is the smallest the uncertainty could be, not the
+    uncertainty itself. The NaI decay constant is somewhere around
+    {nai_lo:.0f}&ndash;{nai_hi:.0f} minutes. The BGO pair is steadier, at
+    {bgo_lo:.0f}&ndash;{bgo_hi:.0f} minutes in every week.</p>
 </div>
 
 <h2>What this is not</h2>
 <div class="card warn">
-  <p>A single exponential is a convenience rather than the truth. The profile
-    dips about 4% <em>below</em> the 60&ndash;90 minute reference around
-    30&ndash;45 minutes, so the baseline is not flat &mdash; almost certainly
-    orbital, since geomagnetic latitude varies on the same roughly 96 minute
-    period and is itself a background driver. The fit also only sees the fast
-    component; a slower one takes hours and needs a whole day modelled at
-    once.</p>
+  <p>A single exponential is a convenience rather than the truth. Once the
+    fast decay is over the profile does not settle onto a flat floor: n0
+    runs {dip_n0:.1f}% lower at 30&ndash;45 minutes than at 55&ndash;70, and
+    n6 {dip_n6:.0f}% lower. That slow swing is almost certainly orbital,
+    since geomagnetic latitude varies on the same roughly 96 minute period
+    and is itself a background driver, and it is the most likely reason
+    the per-detector constants above will not hold still. The fit also only
+    sees the fast component; a slower one takes hours and needs a whole day
+    modelled at once.</p>
   <p>These numbers are a direct measurement, not a model. Nothing here is
     fitted jointly with the other background components &mdash; cosmic
     diffuse, Earth albedo, point sources &mdash; which is what a physical

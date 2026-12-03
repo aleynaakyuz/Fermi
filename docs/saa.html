@@ -112,6 +112,11 @@
   td.n { text-align:right; font-family:var(--mono); }
   td.m { font-family:var(--mono); font-weight:650; }
   tr.bgo td { color:var(--hot); }
+  td.sub { font-size:.74rem; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--muted); font-weight:650; padding-top:.9rem; }
+  code { font-family:var(--mono); font-size:.92em; }
+  .tscroll { overflow-x:auto; }
+  .tscroll th, .tscroll td { white-space:nowrap; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
     gap:.8rem; margin:1.2rem 0; }
   .tile { background:var(--surface-2); border-radius:10px; padding:.8rem .9rem; }
@@ -130,7 +135,7 @@
 <div class="wrap">
 <h1>Background from the South Atlantic Anomaly</h1>
 <p class="sub">21 days of continuous GBM data, 220817 to
-  220906 &middot; 189 SAA passages &middot; built 2026-11-16</p>
+  220906 &middot; 189 SAA passages &middot; built 2026-12-03</p>
 
 <p>Fermi passes through the South Atlantic Anomaly several times a day. The
   detectors are switched off while it does, and when they come back on they
@@ -151,10 +156,12 @@
     <span class="k">SAA passages measured</span></div>
   <div class="tile"><span class="v">+39%</span>
     <span class="k">excess on n0 right after an exit</span></div>
-  <div class="tile"><span class="v">4.7 min</span>
-    <span class="k">median NaI decay constant</span></div>
-  <div class="tile"><span class="v">18 min</span>
-    <span class="k">BGO decay constant, b0</span></div>
+  <div class="tile"><span class="v">4&ndash;6 min</span>
+    <span class="k">NaI decay constant, all twelve together, range of
+      weekly fits</span></div>
+  <div class="tile"><span class="v">20&ndash;24 min</span>
+    <span class="k">BGO decay constant, both together, range of weekly
+      fits</span></div>
 </div>
 
 <h2>Why it comes and goes</h2>
@@ -260,11 +267,12 @@
       <th style="text-align:right">0&ndash;1 min</th>
       <th style="text-align:right">2&ndash;5 min</th>
       <th style="text-align:right">10&ndash;20 min</th>
-      <th style="text-align:right">60&ndash;90 min</th></tr>
-  <tr><td class="m">4.5&ndash;11.8 keV</td><td class="n">96</td><td class="n">80</td><td class="n">74</td><td class="n">82</td></tr><tr><td class="m">11.8&ndash;26.9 keV</td><td class="n">382</td><td class="n">337</td><td class="n">314</td><td class="n">333</td></tr><tr><td class="m">26.9&ndash;50.4 keV</td><td class="n">263</td><td class="n">231</td><td class="n">215</td><td class="n">212</td></tr><tr><td class="m">50.4&ndash;101.6 keV</td><td class="n">210</td><td class="n">182</td><td class="n">165</td><td class="n">165</td></tr><tr><td class="m">101.6&ndash;293.8 keV</td><td class="n">245</td><td class="n">214</td><td class="n">180</td><td class="n">165</td></tr><tr><td class="m">293.8&ndash;537.8 keV</td><td class="n">75</td><td class="n">67</td><td class="n">51</td><td class="n">43</td></tr><tr><td class="m">537.8&ndash;983.3 keV</td><td class="n">51</td><td class="n">47</td><td class="n">39</td><td class="n">31</td></tr><tr><td class="m">983.3&ndash;2000 keV</td><td class="n">116</td><td class="n">104</td><td class="n">78</td><td class="n">74</td></tr>
+      <th style="text-align:right">40&ndash;70 min</th></tr>
+  <tr><td class="m">4.5&ndash;11.8 keV</td><td class="n">96</td><td class="n">80</td><td class="n">74</td><td class="n">82</td></tr><tr><td class="m">11.8&ndash;26.9 keV</td><td class="n">382</td><td class="n">337</td><td class="n">314</td><td class="n">333</td></tr><tr><td class="m">26.9&ndash;50.4 keV</td><td class="n">263</td><td class="n">231</td><td class="n">215</td><td class="n">212</td></tr><tr><td class="m">50.4&ndash;101.6 keV</td><td class="n">210</td><td class="n">182</td><td class="n">165</td><td class="n">161</td></tr><tr><td class="m">101.6&ndash;293.8 keV</td><td class="n">245</td><td class="n">214</td><td class="n">180</td><td class="n">161</td></tr><tr><td class="m">293.8&ndash;537.8 keV</td><td class="n">75</td><td class="n">67</td><td class="n">51</td><td class="n">42</td></tr><tr><td class="m">537.8&ndash;983.3 keV</td><td class="n">51</td><td class="n">47</td><td class="n">39</td><td class="n">31</td></tr><tr><td class="m">983.3&ndash;2000 keV</td><td class="n">116</td><td class="n">104</td><td class="n">78</td><td class="n">63</td></tr>
 </table>
   <p class="cap">Counts/s at each delay after the exit. The last column is
-    the settled level an hour or more later, for comparison.</p>
+    the level once the activation has died away and before the approach to
+    the next passage, for comparison.</p>
 </div>
 
 <h2>Every detector, every energy range</h2>
@@ -301,29 +309,69 @@
 </div>
 
 <h2>Fitted decay</h2>
+<div class="card warn">
+  <p><strong>Correction, 3 December 2026.</strong> From 9 November until
+    today this section listed a separate decay constant for each of the
+    fourteen detectors, 1.25 to 7.76 minutes across the twelve NaI, and the
+    summary at the top quoted their median. Those numbers are withdrawn.
+    Fitted again on the first and the last half of the same three weeks,
+    the twelve NaI values do not reproduce. They are, if anything,
+    reversed (Spearman -0.65 between halves), so a value
+    fitted to one detector is not a property of that detector. The table
+    below replaces it.</p>
+</div>
 <div class="card">
-<table>
-  <tr><th>Detector</th><th style="text-align:right">Amplitude A</th>
-      <th style="text-align:right">tau (min)</th>
-      <th style="text-align:right">Baseline B</th>
-      <th style="text-align:right">A/B</th>
-      <th style="text-align:right">Peak excess</th></tr>
-  <tr><td class="m">n0</td><td class="n">420</td><td class="n">5.42</td><td class="n">1,087</td><td class="n">0.39</td><td class="n">+39.2%</td></tr><tr><td class="m">n1</td><td class="n">406</td><td class="n">3.74</td><td class="n">1,180</td><td class="n">0.34</td><td class="n">+32.1%</td></tr><tr><td class="m">n2</td><td class="n">320</td><td class="n">2.54</td><td class="n">1,175</td><td class="n">0.27</td><td class="n">+22.0%</td></tr><tr><td class="m">n3</td><td class="n">409</td><td class="n">3.48</td><td class="n">1,239</td><td class="n">0.33</td><td class="n">+30.1%</td></tr><tr><td class="m">n4</td><td class="n">342</td><td class="n">2.83</td><td class="n">1,145</td><td class="n">0.30</td><td class="n">+26.4%</td></tr><tr><td class="m">n5</td><td class="n">343</td><td class="n">1.25</td><td class="n">1,269</td><td class="n">0.27</td><td class="n">+17.0%</td></tr><tr><td class="m">n6</td><td class="n">381</td><td class="n">4.24</td><td class="n">1,055</td><td class="n">0.36</td><td class="n">+31.2%</td></tr><tr><td class="m">n7</td><td class="n">483</td><td class="n">5.02</td><td class="n">1,152</td><td class="n">0.42</td><td class="n">+39.0%</td></tr><tr><td class="m">n8</td><td class="n">550</td><td class="n">6.70</td><td class="n">1,019</td><td class="n">0.54</td><td class="n">+53.7%</td></tr><tr><td class="m">n9</td><td class="n">438</td><td class="n">4.68</td><td class="n">1,163</td><td class="n">0.38</td><td class="n">+33.8%</td></tr><tr><td class="m">na</td><td class="n">500</td><td class="n">7.27</td><td class="n">1,088</td><td class="n">0.46</td><td class="n">+46.3%</td></tr><tr><td class="m">nb</td><td class="n">542</td><td class="n">7.76</td><td class="n">945</td><td class="n">0.57</td><td class="n">+54.4%</td></tr><tr class=bgo><td class="m">b0</td><td class="n">1,357</td><td class="n">17.89</td><td class="n">1,937</td><td class="n">0.70</td><td class="n">+62.2%</td></tr><tr class=bgo><td class="m">b1</td><td class="n">1,110</td><td class="n">13.44</td><td class="n">2,046</td><td class="n">0.54</td><td class="n">+52.6%</td></tr>
-</table>
-  <p class="cap">A single exponential A&middot;exp(&minus;t/tau) + B fitted
-    over the first hour. Peak excess is the first half-minute measured against
-    the 60&ndash;90 minute level.</p>
+<div class="tscroll"><table>
+  <tr><th>Fitted together</th><th>Detectors</th>
+      <th style="text-align:right">tau, all 21 days</th>
+      <th style="text-align:right">Day bootstrap</th>
+      <th style="text-align:right">17 Aug&ndash;23 Aug</th><th style="text-align:right">24 Aug&ndash;30 Aug</th><th style="text-align:right">31 Aug&ndash;6 Sep</th></tr>
+  <tr><td>NaI, all twelve</td><td class="m">n0&ndash;nb</td><td class="n">4.6</td><td class="n">4.4&ndash;4.8</td><td class="n">4.0</td><td class="n">4.3</td><td class="n">5.8</td></tr><tr class=bgo><td>BGO, both</td><td class="m">b0 b1</td><td class="n">21.2</td><td class="n">19.1&ndash;23.5</td><td class="n">24.1</td><td class="n">19.6</td><td class="n">20.2</td></tr><tr><td colspan="7" class="sub">The NaI split by side of the spacecraft</td></tr><tr><td>+X side</td><td class="m">n0&ndash;n5</td><td class="n">3.8</td><td class="n">3.3&ndash;4.6</td><td class="n">12.7</td><td class="n">2.5</td><td class="n">2.9</td></tr><tr><td>&minus;X side</td><td class="m">n6&ndash;nb</td><td class="n">5.1</td><td class="n">4.6&ndash;5.7</td><td class="n">2.9</td><td class="n">5.4</td><td class="n">9.6</td></tr>
+</table></div>
+  <p class="cap">Decay constants in minutes, from A&middot;exp(&minus;t/tau)
+    + B fitted to the median of every passage stacked on its exit,
+    0&ndash;70 minutes, rates in units of each day's own
+    median. Day bootstrap: the 16th&ndash;84th percentile of
+    300 refits on days drawn with replacement. The last three
+    columns fit each week on its own. Computed by
+    <code>fit_saa_decay.py</code>.</p>
+</div>
+<div class="card">
+  <p>Within any one stretch the detectors really do differ. With errors
+    from resampling whole days, the twelve NaI values scatter about the
+    pooled one at &chi;&sup2; &asymp; 185 for 12 degrees of freedom,
+    far beyond chance. What they do not do is hold still, and the pattern
+    shows once the detectors are grouped by the side of the spacecraft
+    they face. The six on the +X side go from 12.7 minutes
+    in the first week to 2.5 and 2.9 in
+    the next two, while the six on the &minus;X side climb from
+    2.9 to 5.4 to
+    9.6. Crystals do not change in a week; the
+    spacecraft's attitude does. The likeliest explanation is a background
+    that depends on which way a side faces, which a single exponential can
+    only absorb into tau. That has not been tested.</p>
+  <p>Fitting all twelve NaI together partly cancels the two sides, but not
+    entirely: the pooled value still moves from 4.0 to
+    5.8 minutes from week to week, outside the day
+    bootstrap's 4.4&ndash;4.8. Days
+    within three weeks are not independent of a slowly turning geometry,
+    so the bootstrap is the smallest the uncertainty could be, not the
+    uncertainty itself. The NaI decay constant is somewhere around
+    4&ndash;6 minutes. The BGO pair is steadier, at
+    20&ndash;24 minutes in every week.</p>
 </div>
 
 <h2>What this is not</h2>
 <div class="card warn">
-  <p>A single exponential is a convenience rather than the truth. The profile
-    dips about 4% <em>below</em> the 60&ndash;90 minute reference around
-    30&ndash;45 minutes, so the baseline is not flat &mdash; almost certainly
-    orbital, since geomagnetic latitude varies on the same roughly 96 minute
-    period and is itself a background driver. The fit also only sees the fast
-    component; a slower one takes hours and needs a whole day modelled at
-    once.</p>
+  <p>A single exponential is a convenience rather than the truth. Once the
+    fast decay is over the profile does not settle onto a flat floor: n0
+    runs 3.5% lower at 30&ndash;45 minutes than at 55&ndash;70, and
+    n6 11% lower. That slow swing is almost certainly orbital,
+    since geomagnetic latitude varies on the same roughly 96 minute period
+    and is itself a background driver, and it is the most likely reason
+    the per-detector constants above will not hold still. The fit also only
+    sees the fast component; a slower one takes hours and needs a whole day
+    modelled at once.</p>
   <p>These numbers are a direct measurement, not a model. Nothing here is
     fitted jointly with the other background components &mdash; cosmic
     diffuse, Earth albedo, point sources &mdash; which is what a physical
