@@ -40,6 +40,10 @@ PAGES = [
     ("saa.html", "saa.html", "Background from the SAA",
      "Three weeks of continuous data and 189 South Atlantic Anomaly "
      "passages: how the activation decays, and how hard it is."),
+    ("saa_direction.html", "saa_direction.html",
+     "Is the SAA background directional?",
+     "After every SAA passage the detectors that faced west carry more "
+     "activation: built up step by step, in thirteen figures."),
     ("index.html", "replication.html", "DoL replication report",
      "The original ten-burst study: can the legacy grid search reproduce "
      "GBM's own positions, and what closes the gap."),
