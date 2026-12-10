@@ -78,6 +78,9 @@
   svg.diagram .dg-small { font-size:12px; fill:var(--muted); }
   svg.diagram .dg-orbit { fill:none; stroke:var(--accent); stroke-width:2; }
   svg.diagram .dg-arrow { stroke:var(--ink); stroke-width:2.2; }
+  svg.diagram .dg-push { stroke:var(--warm); stroke-width:2.6; }
+  svg.diagram .dg-push-lab { font-size:12px; font-weight:650;
+    fill:var(--warm); }
   svg.diagram .dg-alt { stroke:var(--muted); stroke-width:1;
     stroke-dasharray:5 4; }
   svg.diagram .dg-fermi { fill:var(--ink); }
@@ -137,7 +140,7 @@
 
 <h3 id="s1-1">1.1 The detectors and the data</h3>
 <p>Fermi's Gamma-ray Burst Monitor has twelve sodium iodide (NaI) detectors,
-  named n0 to nb, mounted so that they point in different directions. Each
+  mounted so that they point in different directions. Each
   one counts the X-rays and gamma rays that reach it. This page uses their
   count rate between 26 and 2000 keV, recorded continuously (the CTIME data,
   in bins of a fraction of a second, added up here into longer bins) over
@@ -159,11 +162,28 @@
 
 <h3 id="s1-3">1.3 Why west?</h3>
 <p>A trapped proton does not travel in a straight line; it spirals around
-  the magnetic field line it is on. Near the equator the field runs roughly
-  north&ndash;south and horizontal, so seen from the north the proton moves
-  on a circle in the vertical east&ndash;west plane. Which way it circles is
-  fixed by its charge, and that makes the two horizontal directions
-  different:</p>
+  the magnetic field line it is on. Near the equator, where Fermi flies, the
+  field is not far from horizontal and points north, so the proton goes
+  round on a circle standing in the vertical east&ndash;west plane.</p>
+<p>Which way round it goes is set by the magnetic force. A magnetic field
+  pushes a moving charge sideways, at right angles both to the direction it
+  is moving and to the field (the right-hand rule: point your fingers along
+  the motion, curl them towards the field, and your thumb gives the push on a
+  positive charge). For a field pointing north:</p>
+<ul>
+  <li>a proton <b>moving east</b> is pushed straight <b>up</b>;</li>
+  <li>a proton <b>moving west</b> is pushed straight <b>down</b>.</li>
+</ul>
+<p>A charge always curves towards the side it is pushed, so the centre of
+  its circle lies on that side. A proton that reaches Fermi <em>from the
+  west</em> is moving east, is pushed up, and so circles around a centre
+  above Fermi: its whole circle is at or above Fermi's height. A proton that
+  reaches Fermi <em>from the east</em> is moving west, is pushed down, and
+  circles around a centre below Fermi: half of every turn takes it into
+  lower, thicker air, where it is likely to hit an atom and be lost. The
+  air is what breaks the symmetry: it only gets thicker going down, so only
+  the protons whose circles reach down are thinned out, and those are the
+  ones arriving from the east.</p>
 <div class="card">
 <svg class="diagram" viewBox="0 0 720 300" role="img"
   aria-label="Two protons reaching Fermi: one arriving from the west circles
@@ -177,6 +197,10 @@
     <marker id="hd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7"
       markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+    </marker>
+    <marker id="hp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6"
+      markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--warm)"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="720" height="300" fill="url(#air)"/>
@@ -196,19 +220,26 @@
   <text x="555" y="205" class="dg-lab">from the east</text>
   <text x="555" y="224" class="dg-small">its circle dips</text>
   <text x="555" y="240" class="dg-small">into thicker air</text>
+  <text x="252" y="170" text-anchor="middle" class="dg-small">moving east</text>
+  <text x="468" y="138" text-anchor="middle" class="dg-small">moving west</text>
+  <path d="M250,150 L250,108" class="dg-push" marker-end="url(#hp)"/>
+  <text x="258" y="122" class="dg-push-lab">push</text>
+  <path d="M470,150 L470,192" class="dg-push" marker-end="url(#hp)"/>
+  <text x="478" y="186" class="dg-push-lab">push</text>
   <circle cx="250" cy="150" r="7" class="dg-fermi"/>
   <circle cx="470" cy="150" r="7" class="dg-fermi"/>
 </svg>
-<p class="cap">A proton arriving at Fermi from the west (moving east) is at
-  the bottom of its circle: the rest of the circle is above Fermi, in thinner
-  air. One arriving from the east (moving west) is at the top of its circle,
-  and the rest of its circle dips into thicker air, where it is more likely
-  to be absorbed before it ever gets back up to Fermi. For a 100 MeV proton
-  in the SAA the circle's radius is about 75 km. At Fermi's height the air
-  gets denser by a factor of about 2.7 for every 60&ndash;75 km you go down,
-  so a circle that dips 150 km below Fermi passes through air roughly ten
-  times denser. Sizes not to scale.</p></div>
-<p>So more protons should arrive from the west than from the east. This
+<p class="cap">Seen looking north, with the field pointing away from you.
+  The short orange arrows are the magnetic push at Fermi: up for the proton
+  moving east (it arrived from the west), down for the proton moving west
+  (it arrived from the east). Each circle bends towards its push. For a 100
+  MeV proton in the SAA the circle's radius is about 75 km. At Fermi's
+  height the air gets denser by a factor of about 2.7 for every 60&ndash;75
+  km you go down, so a circle that dips 150 km below Fermi passes through
+  air roughly ten times denser. Sizes not to scale.</p></div>
+<p>So more protons should arrive from the west than from the east. (For a
+  negative charge the push is the other way round, so trapped electrons
+  would favour the east.) This
   east&ndash;west effect was worked out by Lenchek and Singer (1962). A
   detector that faces west sees the protons coming from the west, so if the
   activation is made mostly in and near the detector it faces, the
@@ -257,7 +288,8 @@
   hour without the SAA, and all pairs of one clearly west-facing and one
   clearly east-facing detector, the pair whose quiet levels over that hour
   are closest, so their raw rates can be compared directly. That is
-  n8 (faced west) and n0 (faced east) on
+  detector n8 (faced west) and detector n0 (faced east;
+  the twelve are named n0&ndash;n9, na and nb) on
   2022-08-24, after 20 minutes inside.</p>
 <p>Without the SAA both would read about 590&ndash;670
   counts/s (the thin lines). Right after the exit n8 reads
