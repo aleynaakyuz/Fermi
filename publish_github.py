@@ -44,6 +44,10 @@ PAGES = [
      "Is the SAA background directional?",
      "After every SAA passage the detectors that faced west carry more "
      "activation: built up step by step, in thirteen figures."),
+    ("saa_localization.html", "saa_localization.html",
+     "Does the SAA move GBM positions?",
+     "Four tests of whether SAA background pushes burst positions, and a "
+     "count budget of why it barely does."),
     ("index.html", "replication.html", "DoL replication report",
      "The original ten-burst study: can the legacy grid search reproduce "
      "GBM's own positions, and what closes the gap."),
