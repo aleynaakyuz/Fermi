@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ground-Auto Positions</title>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    --paper:#f5f7fa; --surface:#ffffff; --surface-2:#eef1f6;
+    --ink:#141b26; --ink-soft:#46525f; --muted:#6b7686; --rule:#d8dee8;
+    --accent:#2f6fd0; --grid:#e3e8ef; --axis:#9aa5b4; --bar-rest:#b9c2cf;
+    --s-gnd:#2a78d6; --s-mine:#eb6834; --s-fsw:#1baf7a; --s-fin:#46525f;
+    --good:#2e7d55; --crit:#bf3b36; --warn:#9a6a12;
+    --shadow:0 1px 2px rgba(20,27,38,.06), 0 6px 18px rgba(20,27,38,.05);
+    --serif: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#0e131b; --surface:#151c27; --surface-2:#1b2430;
+      --ink:#e8edf4; --ink-soft:#b3becd; --muted:#8995a6; --rule:#2a3545;
+      --accent:#6fa3ea; --grid:#243041; --axis:#5d6a7c; --bar-rest:#4a5668;
+      --s-gnd:#3987e5; --s-mine:#d95926; --s-fsw:#199e70; --s-fin:#b3becd;
+      --good:#58b98a; --crit:#e8706a; --warn:#d8a04e;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#0e131b; --surface:#151c27; --surface-2:#1b2430;
+    --ink:#e8edf4; --ink-soft:#b3becd; --muted:#8995a6; --rule:#2a3545;
+    --accent:#6fa3ea; --grid:#243041; --axis:#5d6a7c; --bar-rest:#4a5668;
+    --s-gnd:#3987e5; --s-mine:#d95926; --s-fsw:#199e70; --s-fin:#b3becd;
+    --good:#58b98a; --crit:#e8706a; --warn:#d8a04e;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+  *,*::before,*::after { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1200px; margin:0 auto;
+    padding-block:clamp(1.4rem,4vw,2.8rem) 4rem;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+    display:flex; flex-direction:column; gap:2.2rem; }
+  code { font-family:var(--mono); font-size:.88em; }
+  a { color:var(--accent); }
+  .eyebrow { font-family:var(--mono); font-size:.72rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted); margin:0; }
+  h1 { font-family:var(--serif); font-weight:600; margin:.45rem 0 0;
+    font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.14; letter-spacing:-.012em;
+    text-wrap:balance; }
+  .standfirst { font-family:var(--serif); color:var(--ink-soft); max-width:64ch;
+    font-size:clamp(1rem,2vw,1.1rem); margin:.8rem 0 0; }
+  .pending { color:var(--warn); font-size:.88rem; margin:.6rem 0 0; }
+  .pending:empty { display:none; }
+  h2 { font-family:var(--serif); font-size:1.3rem; font-weight:600; margin:0 0 .7rem; }
+  p { max-width:70ch; margin:0 0 .85rem; }
+  section p:last-child { margin-bottom:0; }
+  .card { background:var(--surface); border:1px solid var(--rule); border-radius:12px;
+    box-shadow:var(--shadow); padding:1.1rem 1.25rem; }
+
+  /* tiles */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1rem; }
+  .tile .big { font-family:var(--serif); font-size:2rem; font-weight:600; line-height:1.1;
+    font-variant-numeric:tabular-nums; }
+  .tile .big small { font-size:1rem; color:var(--muted); font-weight:500; }
+  .tile .lab { font-size:.86rem; color:var(--ink-soft); margin-top:.35rem; }
+
+  /* steps */
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+  .step h3 { margin:0 0 .4rem; font-size:1rem; display:flex; gap:.5rem; align-items:center; }
+  .step .num { font-family:var(--mono); font-size:.75rem; color:var(--muted);
+    border:1px solid var(--rule); border-radius:999px; padding:0 .5rem; }
+  .step p { font-size:.9rem; color:var(--ink-soft); margin:0 0 .5rem; }
+  .step .when { font-family:var(--mono); font-size:.75rem; color:var(--muted); }
+  .sw { display:inline-block; width:.8rem; height:.8rem; border-radius:3px; vertical-align:-1px; }
+  .sw.gnd { background:var(--s-gnd); } .sw.mine { background:var(--s-mine); }
+  .sw.fsw { background:var(--s-fsw); } .sw.fin { background:var(--s-fin); }
+
+  /* charts */
+  .chart { width:100%; }
+  .chart svg { display:block; width:100%; height:auto; overflow:visible; }
+  .chart text { font-family:var(--sans); fill:var(--muted); font-size:12px; }
+  .chart .ttl { fill:var(--ink); font-weight:600; font-size:13px; }
+  .gridline { stroke:var(--grid); stroke-width:1; }
+  .axisline { stroke:var(--axis); stroke-width:1; }
+  .bar { fill:var(--bar-rest); } .bar.hi { fill:var(--s-gnd); }
+  .bar.hov { opacity:.8; }
+  .dot { fill:var(--s-gnd); stroke:var(--surface); stroke-width:1.5; cursor:pointer; }
+  .dot:hover { stroke:var(--ink); }
+  .diag { stroke:var(--axis); stroke-width:1.5; }
+  .multiples { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.2rem; }
+  details.nums { margin-top:.6rem; font-size:.86rem; }
+  details.nums summary { cursor:pointer; color:var(--accent); }
+  table.mini { border-collapse:collapse; margin-top:.4rem; font-variant-numeric:tabular-nums; }
+  table.mini td, table.mini th { padding:.15rem .7rem .15rem 0; text-align:left; border-bottom:1px solid var(--rule); }
+
+  /* tooltip */
+  .tip { position:fixed; pointer-events:none; z-index:20; background:var(--surface);
+    color:var(--ink); border:1px solid var(--rule); border-radius:8px; box-shadow:var(--shadow);
+    padding:.45rem .6rem; font-size:.8rem; line-height:1.4; max-width:300px;
+    font-variant-numeric:tabular-nums; }
+  .tip b { font-weight:650; }
+
+  /* viewer */
+  .picker { display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-end; margin-bottom:1rem; }
+  .field { display:flex; flex-direction:column; gap:.3rem; }
+  .field label { font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:650; }
+  select, input[type=search] { font:inherit; font-size:.9rem; padding:.45rem .65rem;
+    border:1px solid var(--rule); border-radius:8px; background:var(--paper); color:var(--ink); }
+  select#pick { font-family:var(--mono); font-size:.86rem; min-width:230px; max-width:100%; }
+  button.nav { font:inherit; font-size:.88rem; cursor:pointer; padding:.45rem .8rem; border-radius:8px;
+    border:1px solid var(--rule); background:var(--paper); color:var(--ink); }
+  button.nav:hover { background:var(--surface-2); }
+  select:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .vgrid { display:grid; grid-template-columns:minmax(0,440px) minmax(0,1fr); gap:1.4rem; align-items:start; }
+  @media (max-width: 860px) { .vgrid { grid-template-columns:minmax(0,1fr); } }
+  .sky svg { display:block; width:100%; height:auto; }
+  .seg { display:flex; gap:.3rem; margin:0 0 .5rem; }
+  .seg button.nav { font-size:.8rem; padding:.3rem .7rem; }
+  .seg button.nav.on { background:var(--surface-2); border-color:var(--accent); color:var(--ink); font-weight:600; }
+  .sky text { font-family:var(--sans); font-size:11px; fill:var(--muted); }
+  .ring { fill:none; stroke:var(--grid); stroke-width:1; }
+  .cross { stroke:var(--grid); stroke-width:1; }
+  .frame { fill:var(--surface); stroke:var(--rule); }
+  .ec-gnd { fill:var(--s-gnd); fill-opacity:.08; stroke:var(--s-gnd); stroke-width:5; stroke-opacity:.85; }
+  .ec-mine { fill:none; stroke:var(--s-mine); stroke-width:2; }
+  .mk-gnd { fill:var(--s-gnd); stroke:var(--surface); stroke-width:2; }
+  .mk-mine { stroke:var(--s-mine); stroke-width:2.6; stroke-linecap:round; fill:none; }
+  .mk-fsw { fill:var(--s-fsw); stroke:var(--surface); stroke-width:1.5; }
+  .mk-fin { fill:var(--s-fin); stroke:var(--surface); stroke-width:1.5; }
+  .hit { fill:transparent; cursor:default; }
+  .legend { display:flex; flex-wrap:wrap; gap:.4rem 1rem; font-size:.8rem; color:var(--ink-soft); margin:.2rem 0 .5rem; }
+  .legend span { display:inline-flex; align-items:center; gap:.35rem; }
+  .legend svg { width:14px; height:14px; }
+  .headline { font-size:.98rem; margin:0 0 .8rem; }
+  .ptable { width:100%; border-collapse:collapse; font-size:.84rem; font-variant-numeric:tabular-nums; }
+  .ptable th { text-align:left; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted); font-weight:650; padding:.3rem .5rem .3rem 0; border-bottom:1px solid var(--rule); }
+  .ptable td { padding:.28rem .5rem .28rem 0; border-bottom:1px solid var(--rule); vertical-align:top; }
+  .ptable td.note { color:var(--muted); font-size:.78rem; }
+  .ptable tr.key td { font-weight:600; }
+  .tscroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .small { font-size:.82rem; color:var(--muted); }
+
+  /* status chips */
+  .chip { display:inline-flex; align-items:center; gap:.25rem; font-size:.76rem; white-space:nowrap;
+    border:1px solid var(--rule); border-radius:999px; padding:0 .5rem; color:var(--ink-soft); }
+  .chip.same { color:var(--good); border-color:currentColor; }
+  .chip.off { color:var(--crit); border-color:currentColor; }
+  .chip.near { color:var(--warn); border-color:currentColor; }
+
+  /* big table */
+  .filters { display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-end; margin-bottom:.8rem; }
+  .count { font-size:.82rem; color:var(--muted); margin-left:auto; }
+  table.big { width:100%; border-collapse:collapse; font-size:.82rem; font-variant-numeric:tabular-nums; }
+  table.big th { position:sticky; top:0; background:var(--surface); text-align:left; font-size:.68rem;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:650;
+    padding:.4rem .5rem .4rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; }
+  table.big th.sort { cursor:pointer; } table.big th.sort:hover { color:var(--ink); }
+  table.big td { padding:.3rem .5rem .3rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; }
+  table.big tbody tr { cursor:pointer; } table.big tbody tr:hover { background:var(--surface-2); }
+  table.big td.mono { font-family:var(--mono); font-size:.78rem; }
+  .bigwrap { max-height:640px; overflow:auto; }
+  footer { border-top:1px solid var(--rule); padding-top:1.2rem; color:var(--muted); font-size:.83rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Fermi GBM &middot; automatic positions</p>
+    <h1>GBM's Ground-Auto positions, recomputed for every trigger</h1>
+    <p class="standfirst">
+      Seconds after a trigger, GBM's ground software works out a position on its own from a few
+      numbers the spacecraft sends down. This page puts that position next to my calculation from
+      the same numbers, for all 2,049 triggers in this study.
+    </p>
+    <p class="pending"></p>
+  </header>
+
+  <section class="tiles">
+    <div class="card tile"><div class="big">1,023 <small>of 1,667</small></div>
+      <div class="lab">triggers where my calculation lands on GBM's first Ground-Auto position (within 0.02&deg;): 61%</div></div>
+    <div class="card tile"><div class="big">0.005&deg;</div>
+      <div class="lab">median distance between the two positions</div></div>
+    <div class="card tile"><div class="big">1,667 <small>of 2,049</small></div>
+      <div class="lab">triggers with a Ground-Auto notice in the GCN archive</div></div>
+    <div class="card tile"><div class="big">42 <small>s</small></div>
+      <div class="lab">median time from the trigger to the Ground-Auto notice</div></div>
+  </section>
+
+  <section>
+    <h2>Three automatic positions, and mine</h2>
+    <p>GBM sends out positions in steps. Each one uses more data and a better method than the one before.</p>
+    <div class="steps">
+      <div class="card step"><h3><span class="num">1</span><span class="sw fsw"></span>Flight position</h3>
+        <p>Worked out on the spacecraft itself, on a coarse 5&deg; sky grid that assumes Earth is
+          straight below. It is often several degrees off.</p>
+        <span class="when">a few seconds after the trigger &middot; "Flight Position" notice</span></div>
+      <div class="card step"><h3><span class="num">2</span><span class="sw gnd"></span>Ground-Auto position</h3>
+        <p>The spacecraft sends down its brightest stretch of counts in each detector
+          (<code>MAXRATES</code>, 0.016 to 17.408 s long) and the background just before the trigger
+          (<code>BCKRATES</code>). Software on the ground runs the DoL (the standard GBM position
+          fit) on brightest minus background, on a 1&deg; grid, with the gamma rays that bounce off Earth's air included.</p>
+        <span class="when">about 42 s after the trigger &middot; "Ground Position" notice</span></div>
+      <div class="card step"><h3><span class="num">3</span><span class="sw fin"></span>Final position</h3>
+        <p>Minutes later, an automatic pipeline (RoboBA) or a person picks a longer stretch of the burst
+          and reruns the fit. This is the official map. It is not what this page compares.</p>
+        <span class="when">minutes to hours later &middot; "Final Position" notice</span></div>
+      <div class="card step"><h3><span class="num">&#9733;</span><span class="sw mine"></span>My calculation</h3>
+        <p>gdt's <code>legacy_DoL</code> on the same <code>MAXRATES</code> minus <code>BCKRATES</code>, with
+          the attitude stored in that packet, 50&ndash;300&nbsp;keV, with scattering off Earth's air. Two gdt fixes are needed: the
+          rates come out scrambled and must be reshaped to 14 detectors &times; 8 channels, and the
+          background length must be passed equal to the source length.</p>
+        <span class="when">one result per MAXRATES packet (k = 0, 1, &hellip;)</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How close are they?</h2>
+    <p>For each trigger I compare GBM's <b>first</b> Ground-Auto notice with my calculation on the
+      <b>first</b> MAXRATES packet (k = 0). In <b>1,023 of 1,667</b> they agree to within 0.02&deg;,
+      which is just the rounding in the notice. In every one of them the best-fit point is also the same point of the 1&deg; grid in the spacecraft frame (&phi;, &theta;). Nothing falls in between: every other trigger differs by at least 0.57&deg; (120 by up to 1&deg;, 524 by more), so the fit picked a different grid point. None of these is matched by one of my later MAXRATES packets either.</p>
+    <div class="chart" id="hist"></div>
+    <details class="nums"><summary>Numbers</summary><div id="hist-tab"></div></details>
+  </section>
+
+  <section class="card">
+    <h2>Where they don't match: it depends on GBM's software version</h2>
+    <p>Each notice states the version of the ground software that made it. Before the change in late 2019,
+      <b>version 4153</b> made the notices, and my calculation lands on 306 of 349 (88%).
+      Since then <b>version 4173</b> has made them, and the match drops to 717 of 1,318 (54%).</p>
+    <div class="chart" id="years"></div>
+    <details class="nums"><summary>Numbers</summary><div id="years-tab"></div></details>
+    <p style="margin-top:1rem">The notice also gives the detection significance, which depends only on the counts that
+      went in. That separates two kinds of miss:</p>
+    <ul style="max-width:70ch;margin:0 0 .85rem;padding-left:1.2rem">
+      <li><b>version 4153 misses: different counts.</b> My significance matches GBM's (within 1%) in only
+        6 of 43 misses. So the ground software started from slightly different numbers
+        than the ones in the archived trigdat file.</li>
+      <li><b>version 4173 misses: same counts, different fit.</b> My significance matches GBM's in
+        425 of 601 misses, yet the best-fit point is a neighbouring point of the 1&deg; grid
+        (median 1.5&deg; away in the spacecraft frame). So the inputs are the same and
+        something inside the fit changed in version 4173 that gdt's <code>legacy_DoL</code> doesn't have.</li>
+    </ul>
+    <p>Things I tried on samples of the misses that do <b>not</b> fix them:
+      <ul style="max-width:70ch;margin:.3rem 0 .85rem;padding-left:1.2rem">
+        <li>rounding the rates differently;</li>
+        <li>switching the dead-time correction off;</li>
+        <li>the exact energy edges the notice states (44.032&ndash;279.965&nbsp;keV);</li>
+        <li>backgrounds averaged over other windows before the trigger;</li>
+        <li>the TRIGRATE packet in place of MAXRATES;</li>
+        <li>forcing one spectral template (hard, normal or soft);</li>
+        <li>atmospheric scattering off, or with back-scatter added.</li>
+      </ul>
+      The cause is still open.</p>
+  </section>
+
+  <section class="card">
+    <h2>Short packets miss more often</h2>
+    <p>Within either version, short packets miss more often. When the first MAXRATES packet is 1&nbsp;s or
+      longer, the positions agree in <b>928 of 1,347</b> (69%). When it is 0.5&nbsp;s or
+      shorter, they agree in <b>95 of 320</b> (30%). Short packets hold few counts,
+      so a small difference in the inputs or the fit moves the best grid point more easily.</p>
+    <div class="chart" id="ints"></div>
+    <details class="nums"><summary>Numbers</summary><div id="ints-tab"></div></details>
+  </section>
+
+  <section class="card">
+    <h2>Error radius</h2>
+    <p>For the triggers whose positions agree, the notice's error radius against mine (both
+      statistical only, in degrees). The diagonal is equal radius. One panel per ground software
+      version, as stated in the notice: ground software <b>4153</b> (2018&ndash;2019): the radius matches mine in <b>242 of 306</b>; ground software <b>4173</b> (2019&ndash;2026): the radius matches mine in <b>45 of 717</b>.</p>
+    <div class="multiples" id="errs"></div>
+  </section>
+
+  <section class="card">
+    <h2>Later Ground notices</h2>
+    <p>699 triggers got more than one Ground notice (1,273 later notices in all). The later
+      ones use longer stretches of data, 0.0 to 22.5 s (median 10.2 s), built from the trigdat time bins rather than a
+      MAXRATES packet, so I don't expect a MAXRATES packet to match them. 15 of them still
+      match one of my packets to within 0.02&deg;. Each trigger's view below lists them all.</p>
+  </section>
+
+  <section class="card" id="viewer">
+    <h2>Look at one trigger</h2>
+    <div class="picker">
+      <div class="field"><label for="pick">Trigger</label><select id="pick"></select></div>
+      <div class="navbtns"><button class="nav" id="prev" aria-label="Previous trigger">&larr;</button>
+        <button class="nav" id="next" aria-label="Next trigger">&rarr;</button></div>
+      <span id="vchip"></span>
+    </div>
+    <div class="vgrid">
+      <div>
+        <div class="legend">
+          <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" class="mk-gnd"/></svg>GBM Ground-Auto</span>
+          <span><svg viewBox="0 0 14 14"><path d="M3 3L11 11M11 3L3 11" class="mk-mine"/></svg>Mine (MAXRATES)</span>
+          <span><svg viewBox="0 0 14 14"><path d="M7 2L12 11H2Z" class="mk-fsw"/></svg>Flight</span>
+          <span><svg viewBox="0 0 14 14"><path d="M7 1.5L12.5 7L7 12.5L1.5 7Z" class="mk-fin"/></svg>Final (official map)</span>
+        </div>
+        <div class="seg" role="group" aria-label="Sky view zoom">
+          <button class="nav on" id="zclose" aria-pressed="true">Close-up</button>
+          <button class="nav" id="zall" aria-pressed="false">Everything</button></div>
+        <div class="sky" id="sky"></div>
+        <p class="small">Sky around GBM's first Ground-Auto position, true angular distances from the
+          centre; north up, east left. Circles: error radius of GBM's first Ground-Auto (blue) and of
+          my k = 0 (orange). "Close-up" frames those two; "Everything" also fits the flight and final positions
+          and my other packets.</p>
+      </div>
+      <div>
+        <p class="headline" id="vhead"></p>
+        <div class="tscroll"><table class="ptable" id="ptab"></table></div>
+        <p class="small" id="vlink"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Every trigger</h2>
+    <div class="filters">
+      <div class="field"><label for="q">Search</label><input type="search" id="q" placeholder="bn1905"></div>
+      <div class="field"><label for="fst">Result</label><select id="fst">
+        <option value="">All</option><option value="same">Same (&le; 0.02&deg;)</option>
+        <option value="near">0.02&ndash;1&deg; apart</option><option value="off">More than 1&deg; apart</option>
+        <option value="nognd">No Ground notice</option><option value="nopage">No notice page</option>
+        <option value="nomine">No calculation</option></select></div>
+      <div class="field"><label for="fyr">Year</label><select id="fyr"><option value="">All</option></select></div>
+      <div class="field"><label for="fcl">Class</label><select id="fcl"><option value="">All</option>
+        <option value="long">Long</option><option value="short">Short</option></select></div>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="bigwrap"><table class="big" id="big">
+      <thead><tr>
+        <th class="sort" data-k="b">Trigger</th><th class="sort" data-k="d">Date</th><th>Class</th>
+        <th>GBM Ground-Auto RA, Dec</th><th class="sort" data-k="ge">Err</th><th>&phi;, &theta;</th>
+        <th>Mine (k = 0) RA, Dec</th><th class="sort" data-k="me">Err</th><th>&phi;, &theta;</th>
+        <th class="sort" data-k="s">Apart</th><th>Result</th>
+      </tr></thead><tbody></tbody></table></div>
+    <p class="small">Click a row to open it above. Click a column name to sort.</p>
+  </section>
+
+  <footer>
+    GBM notices from the public GCN archive (gcn.gsfc.nasa.gov). Trigger data (trigdat) from the
+    Fermi GBM archive at HEASARC. Positions by <code>legacy_DoL</code> from <code>astro-gdt-fermi</code> 2.2.2,
+    with the atmospheric scattering step rewritten to run about 20&times; faster with bit-identical output.
+    Scripts: <code>fetch_gcn_notices.py</code> (notices), <code>ground_auto_dol.py</code> (my positions),
+    <code>fast_scatter.py</code> (the faster scattering step), <code>build_ground_auto_page.py</code> (this page).
+  </footer>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+let ROWS = [];   // loaded from ground_auto_rows.json (one record per trigger)
+const SUM = {"hist":[{"label":"<0.02","n":1023,"same":true},{"label":"0.02-0.5","n":0,"same":false},{"label":"0.5-1","n":120,"same":false},{"label":"1-2","n":235,"same":false},{"label":"2-5","n":178,"same":false},{"label":"5-10","n":61,"same":false},{"label":">10","n":50,"same":false}],"year":[{"year":"2018","same":177,"n":204},{"year":"2019","same":150,"n":190},{"year":"2020","same":115,"n":200},{"year":"2021","same":86,"n":145},{"year":"2022","same":68,"n":133},{"year":"2023","same":113,"n":189},{"year":"2024","same":84,"n":182},{"year":"2025","same":126,"n":229},{"year":"2026","same":104,"n":195}],"err":[{"alg":4153,"pts":[[11.68,11.68,"bn180112842"],[1.0,1.0,"bn180113011"],[2.23,2.23,"bn180113116"],[2.6,2.6,"bn180113418"],[11.19,11.19,"bn180116026"],[7.09,7.09,"bn180116678"],[3.47,3.47,"bn180119837"],[8.54,8.54,"bn180125891"],[2.13,2.13,"bn180126095"],[7.91,7.91,"bn180127049"],[14.01,14.01,"bn180127879"],[8.32,5.99,"bn180128215"],[18.36,18.36,"bn180128881"],[11.0,11.0,"bn180130049"],[8.0,8.0,"bn180205323"],[4.04,6.9,"bn180206203"],[6.44,6.44,"bn180208764"],[6.91,6.91,"bn180210517"],[4.41,4.41,"bn180210991"],[12.7,12.7,"bn180211754"],[5.63,5.64,"bn180222239"],[7.73,8.71,"bn180225417"],[1.63,1.63,"bn180305393"],[8.77,8.79,"bn180306973"],[6.51,6.51,"bn180309322"],[7.03,5.96,"bn180313978"],[1.7,1.7,"bn180314030"],[2.33,2.33,"bn180330891"],[1.93,2.33,"bn180401280"],[2.64,2.64,"bn180401846"],[3.3,3.78,"bn180402406"],[18.41,14.89,"bn180402481"],[14.67,14.67,"bn180403565"],[3.71,3.71,"bn180404091"],[8.88,7.65,"bn180404848"],[6.02,6.02,"bn180405169"],[2.05,2.05,"bn180409346"],[25.1,25.1,"bn180410336"],[11.85,11.85,"bn180411546"],[5.95,5.95,"bn180412425"],[7.06,7.06,"bn180413118"],[4.65,4.65,"bn180416340"],[4.81,4.99,"bn180416924"],[7.67,7.67,"bn180418281"],[5.27,5.27,"bn180420031"],[8.73,8.73,"bn180420107"],[12.59,12.59,"bn180423033"],[11.78,11.78,"bn180426005"],[1.92,1.92,"bn180426549"],[1.18,1.18,"bn180427442"],[3.36,3.36,"bn180428102"],[1.94,1.94,"bn180504136"],[5.63,5.92,"bn180505540"],[5.3,5.3,"bn180506077"],[7.92,7.92,"bn180511437"],[10.87,10.87,"bn180513815"],[6.3,6.3,"bn180515814"],[13.53,13.53,"bn180517309"],[16.37,17.11,"bn180521935"],[6.85,6.85,"bn180522607"],[3.0,3.0,"bn180522678"],[6.29,6.29,"bn180524416"],[15.97,17.18,"bn180525151"],[12.71,12.71,"bn180528465"],[2.24,2.19,"bn180602938"],[4.42,3.12,"bn180605458"],[10.33,10.33,"bn180606730"],[17.0,17.0,"bn180610377"],[5.75,5.75,"bn180610568"],[5.36,5.36,"bn180610791"],[4.81,4.81,"bn180611145"],[2.12,2.12,"bn180612785"],[1.41,1.41,"bn180615462"],[8.11,8.03,"bn180617872"],[18.25,19.04,"bn180618724"],[13.09,13.59,"bn180622273"],[5.56,5.56,"bn180622578"],[5.56,5.56,"bn180623849"],[6.8,7.22,"bn180630335"],[3.19,3.19,"bn180630467"],[15.72,15.72,"bn180701469"],[3.66,2.94,"bn180703876"],[1.0,1.0,"bn180703949"],[1.69,1.69,"bn180709099"],[8.52,8.52,"bn180710062"],[12.65,12.65,"bn180712358"],[13.9,13.9,"bn180715087"],[3.8,3.8,"bn180715741"],[5.14,5.14,"bn180715755"],[13.45,15.08,"bn180718082"],[2.63,2.63,"bn180718763"],[1.0,1.0,"bn180720213"],[1.64,1.64,"bn180720598"],[10.59,10.59,"bn180720933"],[13.44,13.44,"bn180722120"],[9.86,9.86,"bn180722418"],[4.89,4.89,"bn180722993"],[4.29,4.29,"bn180723133"],[1.0,1.0,"bn180723757"],[4.69,4.69,"bn180724807"],[9.54,9.54,"bn180724984"],[6.67,6.67,"bn180727594"],[3.65,3.65,"bn180728575"],[10.15,10.15,"bn180728728"],[2.11,3.24,"bn180728882"],[9.11,5.5,"bn180730018"],[6.38,6.38,"bn180801492"],[20.98,20.98,"bn180804554"],[14.05,14.05,"bn180804765"],[13.37,13.37,"bn180806665"],[1.15,1.15,"bn180806944"],[6.28,6.39,"bn180809485"],[10.01,10.37,"bn180810278"],[18.3,18.3,"bn180814505"],[7.54,7.54,"bn180816088"],[5.63,5.7,"bn180816930"],[8.5,12.94,"bn180818179"],[4.55,4.75,"bn180822423"],[2.19,2.19,"bn180822562"],[7.63,7.63,"bn180823442"],[8.8,8.54,"bn180826055"],[1.2,1.2,"bn180828790"],[7.86,7.86,"bn180905400"],[5.58,5.82,"bn180906597"],[3.94,3.94,"bn180906759"],[15.42,15.42,"bn180906988"],[18.23,18.23,"bn180910032"],[7.64,7.64,"bn180910156"],[1.87,7.58,"bn180910352"],[6.65,6.65,"bn180912274"],[8.21,8.21,"bn180913783"],[5.58,5.58,"bn180914522"],[7.76,7.76,"bn180922461"],[14.27,14.46,"bn180922734"],[1.62,1.62,"bn180923931"],[15.42,16.16,"bn180925407"],[6.9,6.9,"bn180927993"],[8.85,8.85,"bn180929453"],[4.09,4.09,"bn181002617"],[9.4,9.4,"bn181007737"],[4.59,4.59,"bn181008269"],[7.16,7.16,"bn181008877"],[7.83,7.83,"bn181010247"],[2.72,2.72,"bn181014479"],[8.55,9.51,"bn181020424"],[3.59,3.59,"bn181020792"],[11.58,11.58,"bn181027076"],[4.76,4.0,"bn181028590"],[8.07,8.07,"bn181103046"],[6.65,6.65,"bn181111654"],[14.96,14.96,"bn181116484"],[2.43,2.43,"bn181117663"],[2.23,2.23,"bn181119606"],[8.96,8.96,"bn181119649"],[2.49,2.49,"bn181120265"],[11.4,12.36,"bn181121307"],[14.42,14.42,"bn181125092"],[9.1,8.46,"bn181126162"],[10.73,10.73,"bn181126729"],[9.45,9.45,"bn181127274"],[10.56,10.56,"bn181128129"],[18.35,18.35,"bn181128751"],[8.61,8.61,"bn181206970"],[3.52,3.52,"bn181208188"],[1.0,1.0,"bn181212693"],[7.54,7.6,"bn181216551"],[6.62,6.62,"bn181217665"],[12.42,12.42,"bn181221565"],[2.7,2.7,"bn181222279"],[1.0,1.0,"bn181222841"],[14.02,14.02,"bn181226600"],[1.69,1.69,"bn181227262"],[16.49,16.49,"bn181227571"],[3.07,3.07,"bn181228120"],[14.18,11.92,"bn181231144"],[19.88,19.88,"bn181231359"],[16.4,16.4,"bn181231954"],[7.71,7.71,"bn190102258"],[2.2,2.2,"bn190106866"],[18.48,18.48,"bn190107050"],[11.0,11.0,"bn190109217"],[7.97,9.14,"bn190110726"],[1.0,1.0,"bn190114873"],[12.62,12.62,"bn190117369"],[3.49,3.11,"bn190118937"],[7.53,7.53,"bn190119249"],[6.4,6.4,"bn190122305"],[12.58,12.58,"bn190129515"],[11.79,11.79,"bn190129539"],[11.61,11.61,"bn190131109"],[2.19,2.19,"bn190131964"],[3.53,3.53,"bn190202069"],[13.75,13.75,"bn190202234"],[10.68,10.68,"bn190202634"],[9.43,9.43,"bn190204627"],[3.74,3.74,"bn190215772"],[4.36,4.36,"bn190218330"],[13.13,13.13,"bn190220844"],[11.48,9.34,"bn190222312"],[5.04,5.04,"bn190228973"],[7.17,7.17,"bn190303240"],[3.0,2.83,"bn190304818"],[6.74,6.74,"bn190306943"],[4.62,4.62,"bn190310398"],[6.74,6.64,"bn190315512"],[2.07,2.07,"bn190319353"],[4.46,4.46,"bn190319375"],[11.34,11.34,"bn190320052"],[14.04,14.04,"bn190321363"],[4.18,4.16,"bn190323303"],[6.49,6.49,"bn190323879"],[9.99,9.99,"bn190324348"],[15.84,15.99,"bn190324947"],[9.12,9.12,"bn190325999"],[7.4,7.4,"bn190326975"],[3.79,3.79,"bn190327111"],[1.0,1.0,"bn190330694"],[7.05,7.05,"bn190331093"],[2.48,2.48,"bn190401139"],[10.31,10.31,"bn190404293"],[10.31,10.86,"bn190406745"],[2.04,2.04,"bn190407575"],[5.44,5.44,"bn190407672"],[2.41,2.41,"bn190407788"],[12.71,13.12,"bn190409901"],[2.22,2.22,"bn190411407"],[2.28,2.28,"bn190419414"],[11.41,11.41,"bn190422284"],[29.77,18.39,"bn190422670"],[6.33,6.33,"bn190422957"],[11.56,11.56,"bn190425089"],[11.27,11.27,"bn190429743"],[3.42,3.42,"bn190502168"],[9.69,9.69,"bn190504415"],[6.79,5.97,"bn190505051"],[4.07,4.07,"bn190507270"],[17.54,16.75,"bn190507712"],[4.22,3.98,"bn190507970"],[7.77,7.77,"bn190508808"],[15.25,15.25,"bn190508987"],[9.32,9.32,"bn190510120"],[3.04,3.04,"bn190511302"],[4.05,4.05,"bn190512611"],[4.24,5.61,"bn190515190"],[1.0,1.0,"bn190517813"],[7.35,7.35,"bn190519309"],[1.17,1.17,"bn190530430"],[5.5,5.5,"bn190531312"],[3.56,3.89,"bn190531840"],[6.89,6.89,"bn190603795"],[2.0,2.0,"bn190604446"],[6.16,6.55,"bn190605974"],[5.14,5.14,"bn190608009"],[10.32,10.32,"bn190609315"],[7.11,8.88,"bn190610750"],[13.1,13.1,"bn190610834"],[8.89,11.45,"bn190612165"],[6.83,6.83,"bn190613172"],[2.87,2.87,"bn190613449"],[14.36,14.36,"bn190615636"],[5.51,5.51,"bn190619018"],[7.28,7.28,"bn190619595"],[10.08,10.08,"bn190620507"],[14.67,14.67,"bn190622368"],[4.83,4.83,"bn190623461"],[7.66,7.66,"bn190626254"],[9.36,9.21,"bn190628521"],[10.65,8.18,"bn190630257"],[7.45,8.0,"bn190707285"],[6.34,6.34,"bn190707308"],[13.07,13.07,"bn190708365"],[12.31,12.31,"bn190712018"],[8.11,8.11,"bn190712095"],[5.17,5.17,"bn190716917"],[16.02,16.02,"bn190719113"],[4.96,4.96,"bn190719624"],[1.32,1.32,"bn190720613"],[3.29,3.29,"bn190720964"],[13.0,13.0,"bn190723309"],[3.57,4.07,"bn190724031"],[2.07,2.07,"bn190726642"],[11.09,11.09,"bn190726843"],[7.55,7.55,"bn190727668"],[3.56,3.56,"bn190727846"],[5.89,5.97,"bn190728271"],[1.0,1.0,"bn190731943"],[3.75,3.75,"bn190804792"],[3.59,3.59,"bn190805106"],[1.57,1.57,"bn190805199"],[5.26,5.26,"bn190806675"],[17.14,17.14,"bn190808498"],[5.07,5.07,"bn190808752"],[9.71,8.4,"bn190813520"],[19.82,19.82,"bn190814837"],[8.41,8.41,"bn190817953"],[1.88,1.88,"bn190824616"],[3.52,3.52,"bn190827467"],[2.15,2.15,"bn190828542"],[2.6,2.33,"bn190828614"],[5.43,5.43,"bn190829830"],[6.64,6.64,"bn190830023"],[9.87,9.87,"bn190830264"],[10.39,10.39,"bn190831332"],[8.29,8.29,"bn190831693"],[13.83,13.83,"bn190904174"],[3.76,3.76,"bn190910028"]],"n":306,"match":242,"years":["2018","2019"]},{"alg":4173,"pts":[[16.75,17.04,"bn190914345"],[7.58,8.6,"bn190915240"],[5.63,4.03,"bn190919764"],[7.54,6.77,"bn190923617"],[12.15,13.29,"bn190930400"],[2.89,2.65,"bn191001279"],[13.0,14.15,"bn191008297"],[6.57,9.13,"bn191009298"],[3.99,3.57,"bn191022285"],[14.25,14.94,"bn191022341"],[7.52,6.56,"bn191026350"],[2.67,2.77,"bn191027638"],[5.67,4.77,"bn191028174"],[3.12,3.57,"bn191031780"],[18.61,30.48,"bn191101895"],[8.85,6.82,"bn191111547"],[8.16,7.32,"bn191113578"],[12.29,8.84,"bn191117006"],[13.02,10.32,"bn191213784"],[6.79,9.96,"bn191225735"],[15.52,19.42,"bn191227069"],[5.03,5.03,"bn200101861"],[24.21,21.59,"bn200103678"],[4.72,7.4,"bn200111633"],[2.49,1.52,"bn200112525"],[2.29,2.74,"bn200114153"],[4.07,4.04,"bn200117517"],[12.47,10.99,"bn200119692"],[1.0,1.0,"bn200125864"],[7.86,8.67,"bn200127758"],[6.9,9.98,"bn200130248"],[1.33,1.0,"bn200130417"],[9.03,7.65,"bn200201040"],[5.0,3.29,"bn200205845"],[14.31,14.49,"bn200206706"],[3.12,3.25,"bn200207058"],[6.88,6.32,"bn200208052"],[1.35,1.35,"bn200211310"],[3.58,4.95,"bn200215611"],[15.85,14.67,"bn200216380"],[8.11,7.23,"bn200216564"],[5.22,4.7,"bn200219413"],[2.89,2.89,"bn200219998"],[7.54,7.62,"bn200223814"],[6.36,6.15,"bn200224212"],[1.87,1.71,"bn200227306"],[16.51,18.57,"bn200228469"],[4.87,4.34,"bn200303107"],[32.37,22.54,"bn200306934"],[10.34,11.75,"bn200308941"],[1.0,1.0,"bn200311636"],[1.0,1.0,"bn200313071"],[5.22,6.14,"bn200313456"],[2.48,2.69,"bn200317028"],[1.61,1.61,"bn200318941"],[5.54,4.98,"bn200319323"],[1.6,1.18,"bn200323782"],[6.62,6.39,"bn200325620"],[7.93,6.56,"bn200326517"],[11.57,10.29,"bn200401292"],[7.82,7.52,"bn200402403"],[3.74,3.13,"bn200403896"],[6.41,6.28,"bn200403974"],[5.61,5.76,"bn200405394"],[5.44,5.81,"bn200420106"],[10.51,7.81,"bn200423579"],[8.03,8.91,"bn200425701"],[2.1,3.08,"bn200502574"],[6.75,6.76,"bn200503721"],[10.98,12.0,"bn200506020"],[14.15,15.3,"bn200506208"],[4.47,5.2,"bn200506404"],[1.73,1.73,"bn200510445"],[19.56,20.24,"bn200517786"],[11.19,10.53,"bn200525611"],[3.52,5.09,"bn200528436"],[13.33,10.39,"bn200529039"],[10.07,13.0,"bn200531119"],[8.12,8.72,"bn200601097"],[9.5,8.87,"bn200604833"],[5.06,5.12,"bn200605762"],[7.0,6.72,"bn200614608"],[4.93,8.05,"bn200616048"],[3.39,3.63,"bn200619252"],[3.45,4.23,"bn200622092"],[12.04,11.32,"bn200626105"],[5.31,5.31,"bn200705674"],[11.67,11.31,"bn200713919"],[10.09,8.71,"bn200714247"],[3.2,3.18,"bn200714344"],[4.83,3.16,"bn200714774"],[3.3,3.13,"bn200716060"],[6.61,5.79,"bn200723691"],[18.8,15.3,"bn200801352"],[2.67,2.18,"bn200801650"],[5.31,4.71,"bn200802491"],[2.72,3.44,"bn200803149"],[8.62,8.97,"bn200808469"],[7.26,5.88,"bn200811632"],[12.41,12.02,"bn200817393"],[10.95,10.49,"bn200818998"],[5.62,6.86,"bn200830413"],[13.82,13.08,"bn200904085"],[3.36,3.29,"bn200909168"],[3.49,3.37,"bn200914534"],[7.57,5.39,"bn200916812"],[5.11,5.21,"bn200919964"],[9.59,8.83,"bn200922753"],[5.75,5.24,"bn200924386"],[6.63,7.7,"bn200925610"],[5.14,4.28,"bn200928552"],[6.0,8.32,"bn201001416"],[4.57,4.51,"bn201007123"],[6.26,6.1,"bn201008754"],[14.66,16.22,"bn201011629"],[8.73,10.78,"bn201017407"],[3.32,3.44,"bn201020732"],[6.08,5.83,"bn201021111"],[8.1,10.69,"bn201029847"],[4.18,4.35,"bn201031744"],[11.54,11.65,"bn201104808"],[1.5,1.71,"bn201105230"],[1.01,1.01,"bn201116035"],[2.96,3.55,"bn201121062"],[15.14,11.49,"bn201201120"],[2.84,3.92,"bn201207977"],[10.12,7.44,"bn201208252"],[2.99,2.99,"bn201215266"],[9.02,10.66,"bn201216792"],[4.56,4.89,"bn201216963"],[2.35,2.07,"bn201221591"],[3.37,3.3,"bn201221978"],[5.09,3.34,"bn201222461"],[2.21,1.24,"bn201227635"],[14.06,14.0,"bn201228102"],[19.48,13.57,"bn201231622"],[9.68,6.63,"bn210102861"],[2.94,2.67,"bn210104477"],[11.98,17.21,"bn210105669"],[8.21,7.63,"bn210108424"],[3.21,3.38,"bn210119121"],[14.44,16.32,"bn210125369"],[8.66,6.38,"bn210126417"],[7.46,6.49,"bn210204777"],[15.86,14.51,"bn210210713"],[12.58,12.56,"bn210211363"],[5.33,5.74,"bn210303425"],[7.37,6.13,"bn210324468"],[3.73,3.92,"bn210324833"],[3.93,5.14,"bn210328865"],[12.89,11.9,"bn210401970"],[10.78,10.81,"bn210405351"],[19.33,31.65,"bn210413991"],[1.85,1.9,"bn210427206"],[14.47,11.26,"bn210501205"],[7.17,7.87,"bn210503815"],[14.52,16.5,"bn210516982"],[3.42,2.61,"bn210518545"],[9.36,9.76,"bn210524208"],[9.54,9.49,"bn210529677"],[7.19,6.78,"bn210529996"],[18.15,17.87,"bn210601724"],[8.62,8.16,"bn210605622"],[12.71,7.45,"bn210606164"],[5.9,6.37,"bn210610628"],[4.8,5.44,"bn210615982"],[8.15,9.78,"bn210618072"],[2.62,2.7,"bn210619532"],[7.13,8.08,"bn210620204"],[7.55,8.34,"bn210621447"],[10.03,8.76,"bn210622440"],[5.73,5.42,"bn210626345"],[5.33,6.32,"bn210709201"],[1.0,1.0,"bn210714331"],[6.34,8.16,"bn210719164"],[2.23,3.54,"bn210725048"],[6.58,4.88,"bn210801649"],[6.42,7.02,"bn210807955"],[15.28,14.83,"bn210812011"],[1.08,1.08,"bn210812699"],[12.44,13.66,"bn210813038"],[3.88,3.99,"bn210815100"],[2.73,2.77,"bn210820004"],[2.79,3.22,"bn210821320"],[4.54,4.62,"bn210822729"],[3.88,4.17,"bn210826293"],[13.85,12.93,"bn210827416"],[3.26,3.53,"bn210827424"],[8.09,8.08,"bn210903077"],[6.88,5.24,"bn210903727"],[10.28,9.42,"bn210904866"],[2.23,2.23,"bn210909447"],[13.24,12.94,"bn210912522"],[14.8,16.15,"bn210915630"],[12.08,16.91,"bn210923124"],[10.15,11.88,"bn210924960"],[7.92,9.01,"bn210925800"],[9.51,9.41,"bn210927031"],[9.59,9.17,"bn210928761"],[9.02,8.11,"bn210929821"],[1.13,1.23,"bn211018936"],[10.69,11.07,"bn211023546"],[7.27,8.07,"bn211024065"],[10.75,12.05,"bn211102338"],[2.39,2.14,"bn211102587"],[4.99,5.1,"bn211109028"],[3.23,6.08,"bn211109113"],[15.92,20.53,"bn211112607"],[7.38,5.4,"bn211130636"],[4.74,4.33,"bn211201863"],[9.65,9.31,"bn211204144"],[8.95,9.12,"bn211204493"],[13.79,13.62,"bn211210937"],[1.0,1.0,"bn211211549"],[5.75,5.0,"bn211211909"],[4.4,6.36,"bn211212394"],[8.23,8.27,"bn211212532"],[17.1,18.78,"bn211216556"],[9.39,8.39,"bn211217295"],[4.06,2.61,"bn211219622"],[7.59,8.62,"bn211223350"],[8.39,13.56,"bn211224980"],[9.48,6.65,"bn220104167"],[1.37,1.37,"bn220111807"],[4.74,6.1,"bn220117199"],[2.38,3.22,"bn220118764"],[5.97,5.63,"bn220120619"],[15.72,13.56,"bn220131236"],[14.37,14.5,"bn220209959"],[13.0,13.03,"bn220211657"],[1.0,1.2,"bn220219473"],[2.01,2.01,"bn220222098"],[6.53,6.53,"bn220222808"],[16.62,13.65,"bn220223094"],[1.0,1.0,"bn220304228"],[10.12,11.13,"bn220310933"],[6.47,6.3,"bn220315101"],[19.44,18.6,"bn220317534"],[7.91,6.89,"bn220403424"],[1.0,1.0,"bn220411306"],[23.95,20.4,"bn220418720"],[1.0,1.0,"bn220426285"],[6.25,6.57,"bn220501828"],[3.04,3.54,"bn220511571"],[4.0,3.9,"bn220512211"],[10.45,11.49,"bn220513865"],[4.01,3.98,"bn220514517"],[4.55,4.79,"bn220518717"],[7.72,7.76,"bn220523175"],[2.64,2.64,"bn220525008"],[9.58,11.11,"bn220530465"],[2.99,2.57,"bn220608211"],[14.7,15.16,"bn220609063"],[11.47,10.43,"bn220617673"],[1.53,2.39,"bn220617772"],[6.35,6.29,"bn220619207"],[4.9,5.76,"bn220620064"],[11.64,13.12,"bn220623649"],[5.23,5.59,"bn220711761"],[4.26,5.43,"bn220714582"],[10.49,10.42,"bn220715934"],[11.25,10.18,"bn220721021"],[5.45,5.19,"bn220724988"],[7.02,8.86,"bn220726405"],[14.66,14.75,"bn220821296"],[8.06,8.57,"bn220826497"],[9.5,9.21,"bn220902438"],[4.06,2.51,"bn220905478"],[6.25,6.4,"bn220909286"],[4.89,4.65,"bn220912035"],[6.81,6.65,"bn220925462"],[11.91,11.38,"bn221004622"],[4.61,4.41,"bn221013029"],[13.24,12.44,"bn221022815"],[7.87,6.36,"bn221022955"],[6.29,7.12,"bn221108472"],[1.82,1.62,"bn221119627"],[2.05,2.57,"bn221126547"],[6.13,5.12,"bn221201517"],[5.75,5.57,"bn221203537"],[4.61,9.62,"bn221203886"],[9.79,7.82,"bn221205022"],[1.01,1.27,"bn221206516"],[5.19,6.83,"bn221206586"],[8.57,7.79,"bn221209877"],[4.82,5.6,"bn221211274"],[2.1,1.74,"bn221221944"],[3.79,4.41,"bn221223997"],[1.7,2.92,"bn221226698"],[4.78,5.44,"bn221231907"],[3.55,4.01,"bn230101095"],[3.56,3.58,"bn230114708"],[5.37,5.98,"bn230116205"],[10.54,9.02,"bn230117211"],[5.47,4.98,"bn230124638"],[9.55,8.79,"bn230128950"],[13.0,14.6,"bn230129246"],[3.02,2.91,"bn230130204"],[7.29,6.86,"bn230201831"],[1.82,2.06,"bn230209939"],[9.59,9.15,"bn230222404"],[136.01,141.07,"bn230301278"],[2.11,3.72,"bn230304265"],[6.87,6.17,"bn230304624"],[5.99,5.99,"bn230304918"],[5.44,7.17,"bn230310031"],[4.86,5.37,"bn230313485"],[2.92,2.78,"bn230314119"],[3.45,3.55,"bn230316546"],[5.19,5.17,"bn230321182"],[23.99,25.84,"bn230322873"],[3.04,3.56,"bn230328621"],[15.43,15.51,"bn230330018"],[8.64,9.49,"bn230330191"],[6.4,4.85,"bn230404958"],[6.69,10.43,"bn230405627"],[1.0,1.0,"bn230405832"],[4.41,4.73,"bn230409033"],[19.54,17.17,"bn230409936"],[4.99,5.39,"bn230414334"],[12.48,11.9,"bn230415867"],[7.96,6.81,"bn230426853"],[15.15,16.52,"bn230428381"],[6.84,6.53,"bn230503847"],[6.83,6.64,"bn230506214"],[2.01,3.14,"bn230506715"],[2.74,3.08,"bn230510503"],[7.71,9.18,"bn230511145"],[9.2,10.8,"bn230511469"],[8.08,7.31,"bn230513929"],[12.5,11.27,"bn230516743"],[3.32,5.06,"bn230517462"],[7.49,9.55,"bn230521211"],[6.71,8.23,"bn230524239"],[6.28,7.79,"bn230524255"],[6.61,6.17,"bn230603525"],[11.37,10.94,"bn230614009"],[1.12,1.12,"bn230614385"],[6.62,6.24,"bn230625767"],[6.17,4.22,"bn230626604"],[5.27,5.6,"bn230628734"],[5.17,4.9,"bn230628849"],[2.5,3.46,"bn230701948"],[2.85,2.92,"bn230707141"],[5.04,3.1,"bn230707782"],[2.0,2.33,"bn230709706"],[3.51,7.03,"bn230710826"],[16.56,15.03,"bn230713999"],[8.93,9.36,"bn230715072"],[12.08,12.34,"bn230717117"],[14.96,17.79,"bn230718188"],[18.06,10.61,"bn230723194"],[2.91,3.11,"bn230723488"],[14.42,13.66,"bn230728560"],[8.42,7.89,"bn230731986"],[6.33,5.86,"bn230802999"],[3.23,2.6,"bn230803061"],[5.05,4.1,"bn230803977"],[7.08,7.78,"bn230804277"],[9.25,10.81,"bn230805303"],[6.55,10.21,"bn230807934"],[15.22,14.47,"bn230808451"],[6.86,7.28,"bn230808699"],[1.0,1.0,"bn230812790"],[6.16,5.85,"bn230814788"],[17.28,18.21,"bn230822992"],[3.43,2.81,"bn230827762"],[7.23,6.96,"bn230903440"],[18.0,18.59,"bn230903724"],[12.61,13.44,"bn230904853"],[11.33,11.53,"bn230905656"],[6.37,7.44,"bn230910125"],[5.17,4.34,"bn230911132"],[2.07,2.07,"bn230911185"],[7.04,5.23,"bn230913331"],[18.25,17.81,"bn230916144"],[11.16,9.1,"bn230918997"],[11.16,11.41,"bn230930917"],[7.9,6.68,"bn231014102"],[5.57,5.82,"bn231017337"],[5.11,4.0,"bn231018521"],[1.7,1.41,"bn231020900"],[16.63,13.23,"bn231024556"],[14.42,13.15,"bn231025283"],[1.18,2.08,"bn231028173"],[3.21,5.16,"bn231028935"],[17.92,17.67,"bn231030005"],[10.44,8.02,"bn231030050"],[1.12,1.12,"bn231030832"],[3.07,3.78,"bn231104966"],[7.17,7.11,"bn231106759"],[6.57,7.22,"bn231115650"],[2.07,1.1,"bn231118720"],[1.2,1.0,"bn231118940"],[15.77,16.51,"bn231120016"],[5.74,5.62,"bn231122531"],[8.78,9.97,"bn231123809"],[7.52,8.54,"bn231126050"],[12.62,11.61,"bn231128489"],[1.0,1.0,"bn231129799"],[2.73,3.0,"bn231205101"],[2.46,3.1,"bn231214850"],[8.61,10.1,"bn231219717"],[11.58,13.3,"bn240106024"],[8.86,8.79,"bn240109896"],[9.04,5.65,"bn240112914"],[3.81,3.87,"bn240119729"],[14.09,11.68,"bn240204630"],[17.57,17.46,"bn240205662"],[3.03,2.98,"bn240205926"],[10.33,10.55,"bn240207639"],[10.27,11.87,"bn240215648"],[5.74,7.31,"bn240215670"],[8.79,7.65,"bn240226236"],[3.78,3.86,"bn240306282"],[11.97,14.33,"bn240308268"],[9.49,7.22,"bn240314480"],[13.74,14.58,"bn240315464"],[3.92,6.51,"bn240317405"],[12.37,10.7,"bn240317454"],[4.66,4.59,"bn240318119"],[12.57,13.87,"bn240320729"],[15.1,15.67,"bn240328798"],[11.31,11.9,"bn240402989"],[5.35,5.21,"bn240403498"],[7.56,7.76,"bn240404110"],[7.22,11.22,"bn240405630"],[10.74,8.71,"bn240405932"],[3.75,4.18,"bn240407042"],[12.83,16.64,"bn240408043"],[18.53,17.23,"bn240415269"],[11.8,11.91,"bn240420190"],[4.31,3.95,"bn240501455"],[5.2,8.29,"bn240502600"],[2.84,3.05,"bn240504217"],[11.54,14.12,"bn240509721"],[2.46,2.56,"bn240519213"],[14.5,13.69,"bn240523401"],[3.37,3.18,"bn240527586"],[5.52,5.62,"bn240603423"],[18.81,20.74,"bn240604587"],[5.93,4.75,"bn240608104"],[1.25,1.25,"bn240608126"],[8.5,9.36,"bn240611444"],[2.68,2.69,"bn240612503"],[6.58,6.83,"bn240612511"],[4.99,5.3,"bn240624805"],[6.96,9.04,"bn240625957"],[12.13,4.67,"bn240628817"],[3.48,4.52,"bn240731597"],[2.73,2.5,"bn240801138"],[4.55,4.48,"bn240804796"],[1.16,1.21,"bn240805085"],[10.5,9.87,"bn240807920"],[2.6,2.62,"bn240814164"],[9.04,9.37,"bn240814785"],[7.38,6.57,"bn240817057"],[1.71,2.8,"bn240821775"],[5.96,11.22,"bn240824640"],[1.69,2.34,"bn240905053"],[2.1,3.05,"bn240905357"],[14.18,12.1,"bn240908574"],[4.07,4.18,"bn240910167"],[7.73,10.94,"bn240910488"],[6.36,5.69,"bn240918872"],[2.89,2.47,"bn240929826"],[2.57,3.42,"bn240930721"],[9.98,13.02,"bn241013041"],[6.31,7.52,"bn241024337"],[15.06,12.81,"bn241025067"],[2.86,3.33,"bn241025650"],[2.65,1.7,"bn241029097"],[12.73,15.72,"bn241030242"],[4.08,3.7,"bn241104771"],[8.24,9.43,"bn241112076"],[13.58,10.75,"bn241114960"],[4.71,4.25,"bn241115554"],[7.13,6.22,"bn241119350"],[1.85,1.93,"bn241120246"],[13.77,11.02,"bn241201564"],[4.68,3.84,"bn241207371"],[1.7,3.06,"bn241209458"],[10.61,10.25,"bn241209769"],[5.85,3.72,"bn241212390"],[13.01,11.86,"bn241221016"],[8.01,9.39,"bn241223506"],[13.06,12.18,"bn241226940"],[9.22,11.23,"bn250107210"],[11.6,14.23,"bn250107482"],[8.81,8.61,"bn250113273"],[15.51,21.16,"bn250118772"],[8.78,8.59,"bn250119083"],[9.74,9.31,"bn250119352"],[1.11,1.11,"bn250121983"],[6.27,6.85,"bn250122636"],[3.19,2.8,"bn250126208"],[12.26,16.91,"bn250127635"],[2.09,1.52,"bn250201417"],[11.98,12.36,"bn250202047"],[3.43,3.53,"bn250202841"],[2.75,2.58,"bn250206827"],[13.0,11.98,"bn250208211"],[9.61,8.06,"bn250210230"],[14.28,17.99,"bn250212035"],[5.6,5.24,"bn250214231"],[2.0,2.73,"bn250226274"],[2.61,3.07,"bn250226938"],[6.05,8.21,"bn250302574"],[3.06,2.46,"bn250305645"],[2.3,2.99,"bn250307832"],[10.93,11.18,"bn250309333"],[13.95,10.19,"bn250312859"],[5.36,6.08,"bn250317004"],[3.59,5.51,"bn250321030"],[5.84,6.54,"bn250321908"],[6.73,5.18,"bn250327313"],[13.34,12.47,"bn250331949"],[4.52,5.54,"bn250403636"],[4.18,3.71,"bn250404597"],[5.47,9.54,"bn250406610"],[4.71,3.95,"bn250412754"],[4.27,4.97,"bn250421443"],[5.29,4.44,"bn250502426"],[12.83,15.38,"bn250504836"],[4.0,3.85,"bn250504976"],[2.76,3.62,"bn250505339"],[3.94,3.47,"bn250510279"],[8.83,16.16,"bn250512501"],[11.8,9.64,"bn250514561"],[8.76,6.84,"bn250516608"],[14.57,13.56,"bn250521563"],[3.3,3.52,"bn250521932"],[2.76,3.26,"bn250523602"],[11.29,14.03,"bn250529157"],[4.57,4.72,"bn250529457"],[6.92,7.77,"bn250602128"],[2.56,2.17,"bn250606187"],[9.38,13.23,"bn250607584"],[20.38,21.44,"bn250609366"],[11.16,10.74,"bn250610966"],[2.14,2.52,"bn250612519"],[5.01,5.32,"bn250617673"],[6.24,8.17,"bn250617876"],[6.43,8.1,"bn250619635"],[5.85,5.42,"bn250620337"],[1.0,1.0,"bn250620672"],[14.92,11.69,"bn250623674"],[5.47,6.7,"bn250624817"],[5.81,5.48,"bn250628802"],[7.84,7.66,"bn250702682"],[4.6,4.3,"bn250702880"],[1.01,1.45,"bn250703380"],[7.63,6.38,"bn250709653"],[7.03,6.88,"bn250714302"],[4.81,5.53,"bn250715621"],[3.21,2.76,"bn250717158"],[4.09,4.03,"bn250717572"],[6.9,8.44,"bn250723551"],[4.72,4.39,"bn250723615"],[2.42,4.75,"bn250804960"],[8.18,7.65,"bn250808768"],[3.51,3.27,"bn250816063"],[15.93,13.77,"bn250821988"],[2.51,3.85,"bn250826308"],[1.5,2.0,"bn250902062"],[1.89,1.66,"bn250902782"],[3.53,4.36,"bn250909107"],[5.18,5.12,"bn250912879"],[13.3,10.96,"bn250916562"],[5.0,4.3,"bn250918522"],[3.92,5.32,"bn250919020"],[1.0,3.38,"bn250920121"],[1.21,1.21,"bn250920643"],[1.4,1.4,"bn250926015"],[10.38,9.09,"bn250929838"],[5.86,3.1,"bn251001112"],[17.52,36.83,"bn251001595"],[14.25,14.17,"bn251003082"],[8.18,5.99,"bn251005227"],[7.66,8.54,"bn251010739"],[2.58,3.08,"bn251011154"],[5.67,6.88,"bn251011297"],[11.61,11.09,"bn251013762"],[7.15,6.98,"bn251014020"],[3.84,1.0,"bn251016999"],[4.49,3.54,"bn251018133"],[6.14,5.0,"bn251025964"],[7.46,7.53,"bn251031306"],[2.91,2.81,"bn251102086"],[5.7,5.24,"bn251103699"],[4.11,4.61,"bn251108889"],[4.08,3.39,"bn251113734"],[7.3,6.51,"bn251114051"],[3.86,4.72,"bn251114860"],[3.08,2.79,"bn251115139"],[6.36,7.0,"bn251118855"],[14.76,12.19,"bn251121688"],[10.82,10.45,"bn251124540"],[3.19,4.81,"bn251125850"],[14.64,14.1,"bn251126665"],[3.02,2.41,"bn251127137"],[4.05,3.51,"bn251128182"],[11.06,7.89,"bn251130030"],[4.34,3.46,"bn251201685"],[10.47,7.87,"bn251202077"],[4.66,4.69,"bn251208393"],[7.26,8.81,"bn251209558"],[11.12,10.92,"bn251211112"],[3.38,3.87,"bn251211856"],[4.43,8.56,"bn251214008"],[3.17,2.95,"bn251215181"],[10.63,11.59,"bn251217191"],[8.29,9.72,"bn251221782"],[8.37,10.5,"bn260101039"],[15.33,18.36,"bn260104999"],[1.74,3.14,"bn260105973"],[6.72,5.43,"bn260107831"],[11.93,12.56,"bn260109362"],[3.82,4.72,"bn260111690"],[13.92,11.07,"bn260112226"],[1.49,1.49,"bn260120750"],[7.46,7.25,"bn260122398"],[9.31,11.92,"bn260125435"],[7.03,6.99,"bn260127744"],[2.05,2.52,"bn260127835"],[9.06,7.25,"bn260129421"],[11.95,12.04,"bn260204701"],[4.76,6.47,"bn260207238"],[1.95,2.16,"bn260207550"],[2.54,2.55,"bn260208214"],[7.19,8.99,"bn260209115"],[9.11,8.7,"bn260210760"],[15.34,14.97,"bn260210826"],[1.04,1.04,"bn260212742"],[5.28,6.35,"bn260213736"],[3.11,2.7,"bn260219587"],[13.22,13.77,"bn260221971"],[5.92,6.85,"bn260223174"],[14.17,15.87,"bn260225789"],[6.89,7.51,"bn260226443"],[3.22,3.22,"bn260302597"],[2.31,2.43,"bn260303559"],[2.77,3.91,"bn260305112"],[6.07,7.1,"bn260310206"],[8.68,8.68,"bn260310904"],[18.12,18.38,"bn260311150"],[5.83,5.43,"bn260314041"],[2.92,3.18,"bn260316717"],[1.91,1.91,"bn260318942"],[7.16,7.34,"bn260401454"],[10.04,9.8,"bn260402956"],[7.88,7.49,"bn260403105"],[4.81,4.76,"bn260407383"],[5.92,3.27,"bn260409731"],[5.96,3.3,"bn260410294"],[9.85,9.33,"bn260411275"],[3.91,3.97,"bn260411337"],[5.79,5.88,"bn260412260"],[15.28,13.64,"bn260414272"],[10.3,6.21,"bn260415101"],[12.2,11.56,"bn260415197"],[6.13,5.6,"bn260417007"],[4.34,7.4,"bn260418681"],[10.28,9.07,"bn260419326"],[2.73,3.46,"bn260421176"],[3.39,4.29,"bn260421351"],[12.42,12.07,"bn260424646"],[9.21,9.0,"bn260507853"],[9.35,9.63,"bn260510718"],[18.98,17.59,"bn260510860"],[1.52,1.67,"bn260511259"],[2.92,1.62,"bn260511459"],[1.21,1.47,"bn260512706"],[5.26,5.88,"bn260516217"],[5.98,5.39,"bn260516816"],[8.06,8.17,"bn260523671"],[4.63,5.85,"bn260525982"],[3.43,1.89,"bn260526961"],[8.15,6.52,"bn260529118"],[7.8,9.81,"bn260530258"],[4.37,3.77,"bn260531582"],[2.84,2.61,"bn260602771"],[4.86,4.75,"bn260603698"],[10.51,11.66,"bn260604365"],[6.64,6.48,"bn260607534"],[7.31,8.43,"bn260608483"],[6.15,6.37,"bn260608996"],[6.35,5.02,"bn260610422"],[5.06,3.74,"bn260610990"],[4.26,3.67,"bn260611898"],[2.93,2.31,"bn260614576"],[7.11,5.34,"bn260617900"],[10.65,12.74,"bn260618282"],[7.0,6.89,"bn260701095"],[4.59,5.11,"bn260705949"],[11.03,8.35,"bn260706675"],[4.61,4.61,"bn260708424"],[8.6,8.31,"bn260709047"],[1.92,1.47,"bn260710541"],[13.08,12.54,"bn260714595"],[11.63,10.43,"bn260715465"],[14.1,15.13,"bn260718470"],[9.57,10.23,"bn260718909"],[3.7,3.5,"bn260728192"],[7.05,7.94,"bn260803728"],[3.41,3.03,"bn260805484"],[6.56,6.8,"bn260829256"],[6.57,8.96,"bn260907019"],[1.5,2.17,"bn260917100"],[13.87,16.98,"bn260917996"],[3.99,5.06,"bn260920439"],[10.15,12.47,"bn260921906"],[1.93,1.93,"bn260923987"],[5.16,4.22,"bn260924051"],[6.97,6.52,"bn260926681"],[4.98,6.73,"bn260926977"],[10.06,9.74,"bn261007556"]],"n":717,"match":45,"years":["2019","2020","2021","2022","2023","2024","2025","2026"]}],"interval":[{"year":"0.032","same":6,"n":25},{"year":"0.064","same":15,"n":46},{"year":"0.128","same":23,"n":58},{"year":"0.256","same":27,"n":95},{"year":"0.512","same":22,"n":90},{"year":"1.024","same":99,"n":148},{"year":"2.048","same":223,"n":333},{"year":"4.096","same":606,"n":853}]};
+const NS = "http://www.w3.org/2000/svg";
+let byB = new Map();
+const STLAB = {same: "same", near: "0.02–1°", off: "> 1°", nognd: "no Ground notice",
+               nopage: "no notice page", nomine: "no calculation"};
+const STICON = {same: "✓ ", off: "! ", near: "~ "};
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const f = (x, d = 3) => (x === null || x === undefined) ? "–" : Number(x).toFixed(d);
+const fs = (x) => (x === null || x === undefined) ? "–" :
+  (x < 0.1 ? x.toFixed(3) : x < 10 ? x.toFixed(2) : x.toFixed(1)) + "°";
+const chip = (st) => `<span class="chip ${st}">${STICON[st] || ""}${STLAB[st]}</span>`;
+
+/* tooltip */
+const tip = document.getElementById("tip");
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+function niceStep(max, n) {
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * p) return m * p;
+  return 10 * p;
+}
+function barPath(x, y, w, h, r) {
+  r = Math.min(r, h, w / 2);
+  if (h <= 0) return "";
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+/* bar chart: data [{label, v, hi, tip}] */
+function barChart(host, data, o) {
+  host.innerHTML = "";
+  const W = Math.max(300, host.clientWidth), H = o.h || 250;
+  const m = {l: 48, r: 8, t: 24, b: 46};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria}, host);
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const vmax = o.ymax || Math.max(1, ...data.map(d => d.v));
+  const step = niceStep(vmax, 4), top = o.ymax || Math.ceil(vmax / step) * step;
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const y = m.t + ih - ih * v / top;
+    el("line", {x1: m.l, x2: W - m.r, y1: y, y2: y, class: v === 0 ? "axisline" : "gridline"}, svg);
+    el("text", {x: m.l - 6, y: y + 4, "text-anchor": "end"}, svg).textContent = o.yfmt ? o.yfmt(v) : v;
+  }
+  el("text", {x: m.l, y: 12, class: "ttl"}, svg).textContent = o.ylab;
+  const band = iw / data.length, bw = Math.min(56, band - Math.max(2, band * 0.22));
+  data.forEach((d, i) => {
+    const x = m.l + band * i + (band - bw) / 2, h = ih * d.v / top, y = m.t + ih - h;
+    const p = el("path", {d: barPath(x, y, bw, h, 4), class: "bar" + (d.hi ? " hi" : "")}, svg);
+    const t = el("text", {x: m.l + band * (i + .5), y: H - m.b + 16, "text-anchor": "middle"}, svg);
+    t.textContent = d.label;
+    const hit = el("rect", {x: m.l + band * i, y: m.t, width: band, height: ih, class: "hit"}, svg);
+    hit.addEventListener("mousemove", ev => { p.classList.add("hov"); showTip(ev, d.tip); });
+    hit.addEventListener("mouseleave", () => { p.classList.remove("hov"); hideTip(); });
+  });
+  if (o.xlab) el("text", {x: m.l + iw / 2, y: H - 6, "text-anchor": "middle"}, svg).textContent = o.xlab;
+  if (o.note) o.note(svg, {m, band, ih, top});
+}
+
+function drawHist() {
+  const tot = SUM.hist.reduce((a, d) => a + d.n, 0);
+  const data = SUM.hist.map(d => ({label: d.label, v: d.n, hi: d.same,
+    tip: `<b>${d.label}° apart</b><br>${d.n.toLocaleString()} triggers (${tot ? (100 * d.n / tot).toFixed(1) : 0}%)`}));
+  barChart(document.getElementById("hist"), data, {ylab: "Triggers", xlab: "Distance between GBM's first Ground-Auto and my k = 0 (degrees)",
+    aria: "Histogram of the distance between GBM Ground-Auto and my calculation",
+    note: (svg, g) => {
+      const n = SUM.hist.filter(d => d.same).length;
+      if (!n) return;
+      const d0 = SUM.hist[0], x = g.m.l + g.band * n / 2, y = g.m.t + g.ih - g.ih * d0.n / g.top - 8;
+      const t = el("text", {x, y, "text-anchor": "middle", class: "ttl"}, svg);
+      t.textContent = "same position";
+    }});
+  document.getElementById("hist-tab").innerHTML = "<table class='mini'><tr><th>Apart (deg)</th><th>Triggers</th></tr>" +
+    SUM.hist.map(d => `<tr><td>${d.label}</td><td>${d.n}</td></tr>`).join("") + "</table>";
+}
+
+function drawYears() {
+  const data = SUM.year.map(d => ({label: d.year, v: d.n ? 100 * d.same / d.n : 0, hi: true,
+    tip: `<b>${d.year}</b><br>${d.same} of ${d.n} the same (${d.n ? (100 * d.same / d.n).toFixed(1) : 0}%)`}));
+  barChart(document.getElementById("years"), data, {ylab: "% of triggers where the positions agree", ymax: 100,
+    yfmt: v => v + "%", aria: "Share of triggers reproduced exactly, per year"});
+  document.getElementById("years-tab").innerHTML = "<table class='mini'><tr><th>Year</th><th>Same</th><th>Compared</th></tr>" +
+    SUM.year.map(d => `<tr><td>${d.year}</td><td>${d.same}</td><td>${d.n}</td></tr>`).join("") + "</table>";
+}
+
+function drawInts() {
+  const data = SUM.interval.map(d => ({label: d.year, v: d.n ? 100 * d.same / d.n : 0, hi: true,
+    tip: `<b>${d.year} s packet</b><br>${d.same} of ${d.n} the same (${d.n ? (100 * d.same / d.n).toFixed(1) : 0}%)`}));
+  barChart(document.getElementById("ints"), data, {ylab: "% of triggers where the positions agree", ymax: 100,
+    yfmt: v => v + "%", xlab: "Length of the first MAXRATES packet (seconds)",
+    aria: "Share reproduced exactly, by MAXRATES packet length"});
+  document.getElementById("ints-tab").innerHTML = "<table class='mini'><tr><th>Packet (s)</th><th>Same</th><th>Compared</th></tr>" +
+    SUM.interval.map(d => `<tr><td>${d.year}</td><td>${d.same}</td><td>${d.n}</td></tr>`).join("") + "</table>";
+}
+
+function drawErrs() {
+  const host = document.getElementById("errs"); host.innerHTML = "";
+  const all = SUM.err.flatMap(e => e.pts.flatMap(p => [p[0], p[1]]));
+  const top = 25, step = 5;   // a handful of radii above 25 deg are left out and counted in the panel title
+  const divs = SUM.err.map(() => { const d = document.createElement("div"); d.className = "chart"; host.appendChild(d); return d; });
+  SUM.err.forEach((e, ei) => {
+    const div = divs[ei];
+    const W = Math.max(260, div.clientWidth), H = W, m = {l: 40, r: 10, t: 26, b: 40};
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Error radius, software ${e.alg}`}, div);
+    const X = v => m.l + iw * v / top, Y = v => m.t + ih - ih * v / top;
+    for (let v = 0; v <= top + 1e-9; v += step) {
+      el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? "axisline" : "gridline"}, svg);
+      el("line", {y1: m.t, y2: m.t + ih, x1: X(v), x2: X(v), class: v === 0 ? "axisline" : "gridline"}, svg);
+      el("text", {x: m.l - 5, y: Y(v) + 4, "text-anchor": "end"}, svg).textContent = v;
+      el("text", {x: X(v), y: m.t + ih + 15, "text-anchor": "middle"}, svg).textContent = v;
+    }
+    el("line", {x1: X(0), y1: Y(0), x2: X(top), y2: Y(top), class: "diag"}, svg);
+    const out = e.pts.filter(p => p[0] > top || p[1] > top).length;
+    el("text", {x: m.l, y: 13, class: "ttl"}, svg).textContent = `Software ${e.alg}: ${e.match} of ${e.n} radii match` + (out ? ` (${out} above ${top}\u00b0 not shown)` : "");
+    el("text", {x: m.l + iw / 2, y: H - 6, "text-anchor": "middle"}, svg).textContent = "My error radius (deg)";
+    const yl = el("text", {x: 12, y: m.t + ih / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${m.t + ih / 2})`}, svg);
+    yl.textContent = "GBM notice error radius (deg)";
+    e.pts.filter(p => p[0] <= top && p[1] <= top).forEach(p => {
+      const c = el("circle", {cx: X(p[0]), cy: Y(p[1]), r: 4, class: "dot"}, svg);
+      c.addEventListener("mousemove", ev => showTip(ev, `<b>${p[2]}</b><br>GBM ${p[1].toFixed(2)}° &middot; mine ${p[0].toFixed(2)}°<br><span class="small">click to open</span>`));
+      c.addEventListener("mouseleave", hideTip);
+      c.addEventListener("click", () => { select(p[2]); document.getElementById("viewer").scrollIntoView({behavior: "smooth"}); });
+    });
+  });
+}
+
+/* ------------------------------------------------------------ sky view */
+const D2R = Math.PI / 180;
+function arcProj(ra0, dec0, ra, dec) {
+  const a0 = ra0 * D2R, d0 = dec0 * D2R, a = ra * D2R, d = dec * D2R;
+  const cc = Math.sin(d0) * Math.sin(d) + Math.cos(d0) * Math.cos(d) * Math.cos(a - a0);
+  const c = Math.acos(Math.max(-1, Math.min(1, cc)));
+  const k = c < 1e-9 ? 1 : c / Math.sin(c);
+  const x = k * Math.cos(d) * Math.sin(a - a0);
+  const y = k * (Math.cos(d0) * Math.sin(d) - Math.sin(d0) * Math.cos(d) * Math.cos(a - a0));
+  return [-x / D2R, y / D2R];
+}
+function angDist(ra1, dec1, ra2, dec2) {
+  const c = Math.sin(dec1 * D2R) * Math.sin(dec2 * D2R) + Math.cos(dec1 * D2R) * Math.cos(dec2 * D2R) * Math.cos((ra1 - ra2) * D2R);
+  return Math.acos(Math.max(-1, Math.min(1, c))) / D2R;
+}
+function circlePts(ra, dec, rad, n = 120) {
+  const a = ra * D2R, d = dec * D2R, r = rad * D2R, out = [];
+  for (let i = 0; i <= n; i++) {
+    const b = 2 * Math.PI * i / n;
+    const lat = Math.asin(Math.sin(d) * Math.cos(r) + Math.cos(d) * Math.sin(r) * Math.cos(b));
+    const lon = a + Math.atan2(Math.sin(b) * Math.sin(r) * Math.cos(d), Math.cos(r) - Math.sin(d) * Math.sin(lat));
+    out.push([lon / D2R, lat / D2R]);
+  }
+  return out;
+}
+
+function drawSky(R) {
+  const host = document.getElementById("sky"); host.innerHTML = "";
+  const S = Math.max(280, Math.min(440, host.clientWidth || 440));
+  const svg = el("svg", {viewBox: `0 0 ${S} ${S}`, role: "img", "aria-label": `Positions for ${R.b}`}, host);
+  const g1 = R.G[0], m0 = R.M.find(m => m[0] === 0);
+  const ctr = g1 ? [g1[0], g1[1]] : m0 ? [m0[3], m0[4]] : R.O ? [R.O[0], R.O[1]] : null;
+  el("rect", {x: .5, y: .5, width: S - 1, height: S - 1, rx: 10, class: "frame"}, svg);
+  if (!ctr) { el("text", {x: S / 2, y: S / 2, "text-anchor": "middle"}, svg).textContent = "No positions"; return; }
+  const objs = [];
+  R.G.forEach((g, i) => objs.push({kind: "gnd", ra: g[0], dec: g[1], err: i === 0 ? g[2] : 0, i, d: g}));
+  R.M.forEach(m => objs.push({kind: "mine", ra: m[3], dec: m[4], err: m[0] === 0 ? m[5] : 0, i: m[0], d: m}));
+  R.W.forEach((w, i) => objs.push({kind: "fsw", ra: w[0], dec: w[1], err: 0, i, d: w}));
+  if (R.O) objs.push({kind: "fin", ra: R.O[0], dec: R.O[1], err: 0, d: R.O});
+  let rad = 0;
+  const frameObjs = skyMode === "all" ? objs : objs.filter(o => o.err);
+  (frameObjs.length ? frameObjs : objs).forEach(o => { rad = Math.max(rad, angDist(ctr[0], ctr[1], o.ra, o.dec) + (o.err || 0)); });
+  rad = Math.min(170, Math.max(2.5, rad * 1.12));
+  const pad = 14, sc = (S / 2 - pad) / rad, cx = S / 2, cy = S / 2;
+  const P = (ra, dec) => { const [x, y] = arcProj(ctr[0], ctr[1], ra, dec); return [cx + x * sc, cy - y * sc]; };
+  const cid = "clip" + Math.random().toString(36).slice(2);
+  const defs = el("defs", {}, svg), cp = el("clipPath", {id: cid}, defs);
+  el("rect", {x: 1, y: 1, width: S - 2, height: S - 2, rx: 10}, cp);
+  const g = el("g", {"clip-path": `url(#${cid})`}, svg);
+  // rings
+  const steps = [0.5, 1, 2, 5, 10, 20, 30, 45, 90];
+  const st = steps.find(s => rad / s <= 4.5) || 90;
+  for (let rr = st; rr <= rad * 1.45; rr += st) {
+    el("circle", {cx, cy, r: rr * sc, class: "ring"}, g);
+    const t = el("text", {x: cx + 3, y: cy - rr * sc - 3}, g); t.textContent = (rr % 1 ? rr.toFixed(1) : rr) + "°";
+  }
+  el("line", {x1: cx, x2: cx, y1: 0, y2: S, class: "cross"}, g);
+  el("line", {x1: 0, x2: S, y1: cy, y2: cy, class: "cross"}, g);
+  el("text", {x: S - 10, y: S - 10, "text-anchor": "end"}, svg).textContent = "north up, east left";
+  const ring = (ra, dec, r, cls) => {
+    if (!r) return;
+    const d = circlePts(ra, dec, r).map((p, i) => { const [x, y] = P(p[0], p[1]); return (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }).join("") + "Z";
+    el("path", {d, class: cls}, g);
+  };
+  if (g1) ring(g1[0], g1[1], g1[2], "ec-gnd");
+  if (m0) ring(m0[3], m0[4], m0[5], "ec-mine");
+  const tipFor = o => {
+    if (o.kind === "gnd") { const d = o.d; return `<b>GBM Ground-Auto #${o.i + 1}</b><br>RA ${f(d[0])} Dec ${f(d[1])} ±${f(d[2], 2)}°<br>interval ${f(d[5], 3)} s, ${f(d[8], 0)} s after trigger`; }
+    if (o.kind === "mine") { const d = o.d; return `<b>Mine, MAXRATES k = ${d[0]}</b><br>RA ${f(d[3])} Dec ${f(d[4])} ±${f(d[5], 2)}°<br>window ${f(d[1], 3)} to ${f(d[2], 3)} s`; }
+    if (o.kind === "fsw") { const d = o.d; return `<b>Flight #${o.i + 1}</b><br>RA ${f(d[0])} Dec ${f(d[1])} ±${f(d[2], 2)}°`; }
+    const d = o.d; return `<b>Final (official map)</b><br>RA ${f(d[0])} Dec ${f(d[1])} ±${f(d[2], 2)}°`;
+  };
+  const order = {fin: 0, fsw: 1, gnd: 2, mine: 3};
+  objs.sort((a, b) => order[a.kind] - order[b.kind] || (b.i || 0) - (a.i || 0));
+  objs.forEach(o => {
+    const [x, y] = P(o.ra, o.dec), key = (o.kind === "gnd" || o.kind === "mine") && o.i === 0;
+    let mk;
+    if (o.kind === "gnd") mk = el("circle", {cx: x, cy: y, r: key ? 7 : 5, class: "mk-gnd"}, g);
+    else if (o.kind === "mine") { const s = key ? 6 : 4.5; mk = el("path", {d: `M${x - s},${y - s}L${x + s},${y + s}M${x + s},${y - s}L${x - s},${y + s}`, class: "mk-mine"}, g); }
+    else if (o.kind === "fsw") mk = el("path", {d: `M${x},${y - 6}L${x + 5.5},${y + 4}H${x - 5.5}Z`, class: "mk-fsw"}, g);
+    else mk = el("path", {d: `M${x},${y - 6.5}L${x + 6.5},${y}L${x},${y + 6.5}L${x - 6.5},${y}Z`, class: "mk-fin"}, g);
+    const hit = el("circle", {cx: x, cy: y, r: 10, class: "hit"}, g);
+    hit.addEventListener("mousemove", ev => showTip(ev, tipFor(o)));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function fillDetail(R) {
+  document.getElementById("vchip").innerHTML = chip(R.st);
+  const g1 = R.G[0], m0 = R.M.find(m => m[0] === 0);
+  let h;
+  if (R.st === "same") h = `<b>Same position.</b> My k = 0 lands ${fs(R.s)} from GBM's first Ground-Auto notice` +
+      (g1[3] !== null && Math.abs(g1[3] - m0[6]) < .5 && Math.abs(g1[4] - m0[7]) < .5 ? `, on the same spacecraft grid point (φ ${f(g1[3], 0)}°, θ ${f(g1[4], 0)}°).` : ".");
+  else if (R.st === "near" || R.st === "off") {
+    const bk = R.gm[0];
+    h = `<b>${fs(R.s)} apart.</b> My k = 0 does not land on GBM's first Ground-Auto notice.` +
+        (bk && bk[0] !== 0 && bk[1] !== null ? ` My closest packet is k = ${bk[0]}, ${fs(bk[1])} away.` : "");
+  }
+  else if (R.st === "nognd") h = "<b>No Ground-Auto notice</b> was sent for this trigger. My calculation and any other positions are shown.";
+  else if (R.st === "nopage") h = "<b>No GCN notice page</b> for this trigger number" + (R.num ? "" : " (or not fetched yet)") + ".";
+  else h = "<b>No calculation:</b> the DoL failed on this trigger's MAXRATES" + (R.merr ? ` (${R.merr})` : "") + ".";
+  document.getElementById("vhead").innerHTML = h;
+  const rows = [];
+  const sw = c => `<span class="sw ${c}"></span>`;
+  R.W.forEach((w, i) => rows.push(`<tr><td>${sw("fsw")} Flight #${i + 1}</td><td>${f(w[3], 0)} s</td><td>${f(w[0])}</td><td>${f(w[1])}</td><td>${f(w[2], 2)}</td><td>–</td><td>–</td><td class="note">onboard, 5° grid; error includes systematic</td></tr>`));
+  R.G.forEach((g, i) => {
+    const bm = R.gm[i];
+    rows.push(`<tr class="${i === 0 ? "key" : ""}"><td>${sw("gnd")} Ground-Auto #${i + 1}</td><td>${f(g[8], 0)} s</td><td>${f(g[0])}</td><td>${f(g[1])}</td><td>${f(g[2], 2)}</td><td>${f(g[3], 0)}</td><td>${f(g[4], 0)}</td>` +
+      `<td class="note">${f(g[5], 3)} s of data, S/W ${g[7] ?? "–"}${bm && bm[0] !== null ? `; closest mine k = ${bm[0]} (${fs(bm[1])})` : ""}</td></tr>`);
+  });
+  R.M.forEach(m => rows.push(`<tr class="${m[0] === 0 ? "key" : ""}"><td>${sw("mine")} Mine k = ${m[0]}</td><td>–</td><td>${f(m[3])}</td><td>${f(m[4])}</td><td>${f(m[5], 2)}</td><td>${f(m[6], 0)}</td><td>${f(m[7], 0)}</td>` +
+      `<td class="note">MAXRATES ${f(m[1], 3)} to ${f(m[2], 3)} s (${f(m[2] - m[1], 3)} s)</td></tr>`));
+  if (R.F) rows.push(`<tr><td>${sw("fin")} Final notice</td><td>${f(R.F[6], 0)} s</td><td>${f(R.F[0])}</td><td>${f(R.F[1])}</td><td>${f(R.F[2], 2)}</td><td>${f(R.F[3], 0)}</td><td>${f(R.F[4], 0)}</td><td class="note">${R.F[5] ? "automatic (RoboBA)" : "made by a person"}</td></tr>`);
+  if (R.O) rows.push(`<tr><td>${sw("fin")} Official map</td><td>–</td><td>${f(R.O[0])}</td><td>${f(R.O[1])}</td><td>${f(R.O[2], 2)}</td><td>–</td><td>–</td><td class="note">map header RA_OBJ, DEC_OBJ; LOC_VER ${R.O[3] || "–"}</td></tr>`);
+  document.getElementById("ptab").innerHTML = `<thead><tr><th>Position</th><th>Sent</th><th>RA</th><th>Dec</th><th>Err</th><th>φ</th><th>θ</th><th></th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  document.getElementById("vlink").innerHTML = (R.num ? `GCN notices: <a href="https://gcn.gsfc.nasa.gov/other/${R.num}.fermi" target="_blank" rel="noopener">trigger ${R.num}</a> &middot; ` : "") +
+    `${R.c || ""} burst, ${R.d}${R.t90 !== null ? `, T90 ${R.t90} s` : ""}. "Sent" is seconds after the trigger.`;
+}
+
+let cur = 0, skyMode = "close";
+function setZoom(m) {
+  skyMode = m;
+  document.getElementById("zclose").classList.toggle("on", m === "close");
+  document.getElementById("zall").classList.toggle("on", m === "all");
+  document.getElementById("zclose").setAttribute("aria-pressed", m === "close");
+  document.getElementById("zall").setAttribute("aria-pressed", m === "all");
+  drawSky(ROWS[cur]);
+}
+function select(b) {
+  const i = byB.get(b); if (i === undefined) return;
+  cur = i; const R = ROWS[i];
+  document.getElementById("pick").value = b;
+  drawSky(R); fillDetail(R);
+  try { history.replaceState(null, "", "#" + b); } catch (e) {}
+}
+
+/* ------------------------------------------------------------ big table */
+let sortK = "b", sortDir = 1;
+const keyOf = {b: r => r.b, d: r => r.d, s: r => r.s ?? 1e9, ge: r => r.G[0] ? r.G[0][2] ?? 1e9 : 1e9,
+               me: r => { const m = r.M.find(m => m[0] === 0); return m ? m[5] : 1e9; }};
+function renderTable() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const fst = document.getElementById("fst").value, fyr = document.getElementById("fyr").value, fcl = document.getElementById("fcl").value;
+  let rows = ROWS.filter(r => (!q || r.b.includes(q)) && (!fst || r.st === fst) && (!fyr || r.d.startsWith(fyr)) && (!fcl || r.c === fcl));
+  const k = keyOf[sortK];
+  rows.sort((a, b) => { const x = k(a), y = k(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+  document.getElementById("count").textContent = `${rows.length.toLocaleString()} of ${ROWS.length.toLocaleString()} triggers`;
+  document.querySelector("#big tbody").innerHTML = rows.map(r => {
+    const g = r.G[0], m = r.M.find(m => m[0] === 0);
+    return `<tr data-b="${r.b}"><td class="mono">${r.b}</td><td>${r.d}</td><td>${r.c}</td>` +
+      `<td>${g ? f(g[0]) + ", " + f(g[1]) : "–"}</td><td>${g ? f(g[2], 2) : "–"}</td><td>${g && g[3] !== null ? f(g[3], 0) + ", " + f(g[4], 0) : "–"}</td>` +
+      `<td>${m ? f(m[3]) + ", " + f(m[4]) : "–"}</td><td>${m ? f(m[5], 2) : "–"}</td><td>${m ? f(m[6], 0) + ", " + f(m[7], 0) : "–"}</td>` +
+      `<td>${r.s !== null ? fs(r.s) : "–"}</td><td>${chip(r.st)}</td></tr>`;
+  }).join("");
+}
+
+function initData() {
+  byB = new Map(ROWS.map((r, i) => [r.b, i]));
+  const pick = document.getElementById("pick");
+  pick.innerHTML = ROWS.map(r => `<option value="${r.b}">${r.b} · ${STLAB[r.st]}</option>`).join("");
+  pick.addEventListener("change", () => select(pick.value));
+  document.getElementById("zclose").addEventListener("click", () => setZoom("close"));
+  document.getElementById("zall").addEventListener("click", () => setZoom("all"));
+  document.getElementById("prev").addEventListener("click", () => select(ROWS[(cur - 1 + ROWS.length) % ROWS.length].b));
+  document.getElementById("next").addEventListener("click", () => select(ROWS[(cur + 1) % ROWS.length].b));
+  const years = [...new Set(ROWS.map(r => r.d.slice(0, 4)))].sort();
+  document.getElementById("fyr").innerHTML += years.map(y => `<option>${y}</option>`).join("");
+  ["q", "fst", "fyr", "fcl"].forEach(id => document.getElementById(id).addEventListener("input", renderTable));
+  document.querySelectorAll("#big th.sort").forEach(th => th.addEventListener("click", () => {
+    if (sortK === th.dataset.k) sortDir = -sortDir; else { sortK = th.dataset.k; sortDir = 1; }
+    renderTable();
+  }));
+  document.querySelector("#big tbody").addEventListener("click", ev => {
+    const tr = ev.target.closest("tr"); if (!tr) return;
+    select(tr.dataset.b); document.getElementById("viewer").scrollIntoView({behavior: "smooth"});
+  });
+  renderTable();
+  const h = decodeURIComponent(location.hash.slice(1));
+  const first = byB.has(h) ? h : (ROWS.find(r => r.b === "bn190530430") || ROWS[0]).b;
+  select(first);
+}
+function loadMsg(t) {
+  document.getElementById("vhead").textContent = t;
+  document.getElementById("count").textContent = t;
+}
+drawHist(); drawInts(); drawYears(); drawErrs();
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+  drawHist(); drawInts(); drawYears(); drawErrs(); if (ROWS.length) drawSky(ROWS[cur]); }, 150); });
+loadMsg("Loading the 2,049 triggers\u2026");
+fetch("ground_auto_rows.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => { ROWS = d; initData(); })
+  .catch(() => loadMsg("Could not load ground_auto_rows.json. It must sit next to this page, and the page must be opened through a web server."));
+</script>
+</body>
+</html>

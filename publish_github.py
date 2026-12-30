@@ -23,6 +23,9 @@ import shutil
 SITE = "site"
 DOCS = "docs"
 
+# data files a page fetches at run time; copied next to it unchanged
+DATA_FILES = ["ground_auto_rows.json"]
+
 # source filename -> (published name, short title, one-line description)
 PAGES = [
     ("viewer.html", "viewer.html", "Burst viewer",
@@ -48,6 +51,9 @@ PAGES = [
      "Does the SAA move GBM positions?",
      "Four tests of whether SAA background pushes burst positions, and a "
      "count budget of why it barely does."),
+    ("ground_auto.html", "ground_auto.html", "Ground-Auto positions",
+     "GBM's automatic ground position for every trigger, next to my "
+     "calculation from the same spacecraft numbers."),
     ("index.html", "replication.html", "DoL replication report",
      "The original ten-burst study: can the legacy grid search reproduce "
      "GBM's own positions, and what closes the gap."),
@@ -215,6 +221,11 @@ def main():
             handle.write(wrap(fragment, label))
         entries.append((dest, label, desc))
         print(f"  {src} -> {out} ({os.path.getsize(out)/1e6:.2f} MB)")
+
+    for name in DATA_FILES:
+        if os.path.exists(os.path.join(SITE, name)):
+            shutil.copy(os.path.join(SITE, name), os.path.join(DOCS, name))
+            print(f"  {name} -> docs/{name}")
 
     with open(os.path.join(DOCS, "index.html"), "w") as handle:
         handle.write(landing(entries))
