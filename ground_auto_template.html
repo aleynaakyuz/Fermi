@@ -212,7 +212,8 @@
         <p>gdt's <code>legacy_DoL</code> on the same <code>MAXRATES</code> minus <code>BCKRATES</code>, with
           the attitude stored in that packet, 50&ndash;300&nbsp;keV, with scattering off Earth's air, and with the
           same family of spectral templates GBM used: Band shapes for notices from ground software 4153,
-          Comptonized shapes from software 4173 on (first seen __SWITCH__). Two gdt fixes are needed: the
+          Comptonized shapes from software 4173 on (first seen __SWITCH__). For packets shorter than 1.024&nbsp;s
+          the source counts are the true counts (see below). Two gdt fixes are needed: the
           rates come out scrambled and must be reshaped to 14 detectors &times; 8 channels, and the
           background length must be passed equal to the source length.</p>
         <span class="when">one result per MAXRATES packet (k = 0, 1, &hellip;)</span></div>
@@ -249,15 +250,25 @@
   </section>
 
   <section class="card">
-    <h2>What's left: short packets</h2>
-    <p>__N_MISS__ triggers still land on a different grid point, and nearly all of them have a short first
-      MAXRATES packet. When the packet is 1&nbsp;s or longer, the positions agree in <b>__LONG_SAME__ of
-      __LONG_N__</b> (__LONG_P__). When it is 0.5&nbsp;s or shorter, they agree in only <b>__SHORT_SAME__ of
-      __SHORT_N__</b> (__SHORT_P__).</p>
+    <h2>Short packets: GBM uses the true counts</h2>
+    <p>The rates stored in the archived trigdat file are whole numbers equal to the counts divided by
+      (duration&nbsp;&divide;&nbsp;1.024). A 0.128&nbsp;s packet with 24 counts, for example, is stored as 192 counts/s,
+      which is 24&nbsp;&divide;&nbsp;0.125. gdt multiplies the rate back by the duration, so it works with 1.024 times
+      the true counts. For packets of 1.024&nbsp;s and longer GBM's software does the same: my significance matches
+      the notice in <b>__LONG_SIG__ of __LONG_SIGN__</b>. For shorter packets it uses the true counts. With that
+      rule my significance matches the notice in <b>__SHORT_SIG__ of __SHORT_SIGN__</b> short packets, against 36
+      with gdt's reading.</p>
+    <p>With both fixes (template family and short-packet counts), the positions agree in <b>__LONG_SAME__ of
+      __LONG_N__</b> triggers whose first packet is 1&nbsp;s or longer (__LONG_P__), and in <b>__SHORT_SAME__ of
+      __SHORT_N__</b> with a packet of 0.5&nbsp;s or shorter (__SHORT_P__; it was 120 before this rule).</p>
     <div class="chart" id="ints"></div>
     <details class="nums"><summary>Numbers</summary><div id="ints-tab"></div></details>
-    <p style="margin-top:1rem">__LEFT_SENT__ Short packets hold few counts, so a difference of a count or two
-      per detector is enough to move the best grid point.</p>
+    <p style="margin-top:1rem">__N_MISS__ triggers still land on a different grid point, nearly all with short
+      packets. __LEFT_SENT__ Even where short-packet positions agree, the error radius matches in only
+      __SHORT_ERRM__ of them, so the fit's &chi;&sup2; map still differs a little. Things that do <b>not</b> close
+      the gap: using 0.5&nbsp;s instead of 0.512&nbsp;s (and so on) everywhere in the fit, passing the true counts
+      unrounded, taking the dead time from the stored rates, and other roundings of the background. The cause is
+      still open.</p>
   </section>
 
   <section class="card">

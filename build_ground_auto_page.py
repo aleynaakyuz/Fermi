@@ -187,6 +187,12 @@ def summarize(rows):
     long_ = [x for x in have if x["G"][0][5] is not None and x["G"][0][5] >= 1.024]
     S["short"] = [sum(x["st"] == "same" for x in short), len(short)]
     S["long"] = [sum(x["st"] == "same" for x in long_), len(long_)]
+    sig_ok = lambda x: (x["G"][0][6] is not None and x["M"][0][8] is not None
+                        and abs(x["M"][0][8] - x["G"][0][6]) < 0.051)
+    S["short_sig"] = [sum(sig_ok(x) for x in short), len(short)]
+    S["long_sig"] = [sum(sig_ok(x) for x in long_), len(long_)]
+    S["short_errm"] = sum(1 for x in short if x["st"] == "same" and x["G"][0][2] is not None
+                          and abs(x["M"][0][5] - x["G"][0][2]) <= 0.011)
     # per ground software version: how often each template family lands on the notice
     grp = defaultdict(list)
     for x in have:
@@ -286,12 +292,11 @@ def main():
             ("SAME", n(ver["same"])), ("P", pct(ver["same"], ver["n"])), ("MISS", n(ver["miss"])),
             ("SIGEQ", n(ver["sigeq"])), ("ERRM", n(ver["errm"])), ("ERRP", pct(ver["errm"], ver["same"])),
             ("FIRST", ver["first"]), ("LAST", ver["last"]))},
-        "LEFT_SENT": (f"In {n(S['miss_sigeq'])} of them my significance equals GBM's to within 1%, so the counts "
-                      f"agree and only the fit lands elsewhere. In the other {n(S['n_miss'] - S['miss_sigeq'])} the "
-                      "significance differs too, so GBM started from slightly different counts than the archived "
-                      "trigdat file holds. On a sample of 21 leftover misses, rounding the rates differently or "
-                      "switching the dead-time correction off fixes at most 3, about what chance gives. The cause is "
-                      "still open."),
+        "SHORT_SIG": n(S["short_sig"][0]), "SHORT_SIGN": n(S["short_sig"][1]),
+        "LONG_SIG": n(S["long_sig"][0]), "LONG_SIGN": n(S["long_sig"][1]),
+        "SHORT_ERRM": n(S["short_errm"]),
+        "LEFT_SENT": (f"In {n(S['miss_sigeq'])} of the {n(S['n_miss'])} remaining misses my significance equals "
+                      "GBM's to within 1%, so the counts agree and only the fit lands elsewhere."),
         "PENDING": (f"Still running: my calculation for {n(pending_dol)} triggers and notice pages for "
                     f"{n(pending_pg)}. This page is rebuilt when they finish."
                     if (pending_dol or pending_pg) else ""),

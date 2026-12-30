@@ -16,6 +16,12 @@ Two gdt 2.2.2 workarounds:
   * legacy_DoL uses bgduration only in the detector mask
     c_brates / bgduration > 100, with c_brates already scaled to sduration, so
     pass bgduration = sduration.
+  * Packets shorter than 1.024 s: the archived trigdat rates are counts / (duration /
+    1.024), so rate x duration is 1.024 x the true counts. For these packets GBM's
+    ground software uses the true counts (it reproduces the notice significance in
+    262 of 316 short-packet triggers, against 36 for gdt's rate x duration), so the
+    source rates are divided by 1.024 first. Packets of 1.024 s and longer are used
+    as gdt reads them, which matches the notice significance in 98% of triggers.
 The scattering step uses fast_scatter (bit-identical, ~20x faster).
 
 Usage:  python ground_auto_dol.py [workers] [max_triggers]
@@ -38,6 +44,8 @@ import numpy as np
 OUT = "site/gnd_all.json"
 NOMINAL_EDGES = [3.4, 10, 22, 44, 95, 300, 500, 800, 2000.]
 CRANGE = (3, 4)
+SHORT = 1.0           # s; packets shorter than this get the true-counts source rates
+CONV = 2              # bump when the convention changes; older entries are redone where it matters
 
 
 def make_dol(family):
@@ -56,6 +64,8 @@ def dol_on_maxrates(t, k, family="band"):
     M = np.asarray(m.all_rates).reshape(14, 8)
     B = np.asarray(br.all_rates).reshape(14, 8)
     sdur = float(m.time_range[1] - m.time_range[0])
+    if sdur < SHORT:
+        M = M / 1.024
     fsw = t.fsw_locations[-1].location
     loc = make_dol(family).eval(list(CRANGE), np.rint(M).astype(np.int32), np.rint(B).astype(np.int32),
                             sdur, sdur, np.asarray(m.eic, float), np.asarray(m._quats, float),
@@ -80,11 +90,16 @@ def one(args):
                         "err": float(L.location[2]), "alg": str(L._algorithm)} for L in t.fsw_locations],
                "bck_window": [float(x - t.trigtime) for x in t.backrates.time_range]}
         for key, family in FAMILIES.items():
-            if prev and key in prev:
+            old = {m["k"]: m for m in (prev or {}).get(key, [])}
+            if old and prev.get("conv") == CONV:
                 out[key] = prev[key]
                 continue
             out[key] = []
             for k in range(t.num_maxrates):
+                m0 = old.get(k)
+                if m0 and "dur" in m0 and m0["dur"] >= SHORT:     # long packets are unchanged by CONV 2
+                    out[key].append(m0)
+                    continue
                 try:
                     loc, m = dol_on_maxrates(t, k, family)
                     bst = loc["best"]
@@ -95,6 +110,7 @@ def one(args):
                                      "zen": float(np.degrees(bst["zen"])), "signif": float(loc["signif"])})
                 except Exception as exc:                              # noqa: BLE001
                     out[key].append({"k": k, "error": repr(exc)})
+        out["conv"] = CONV
         return trigger, out
     except Exception as exc:                                          # noqa: BLE001
         return trigger, {"error": repr(exc)}
@@ -103,7 +119,8 @@ def one(args):
 def main():
     trigs = sorted(os.path.basename(f)[:-5] for f in glob.glob("site/all/results/*.json"))
     done = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    todo = [b for b in trigs if b not in done or any(k not in done[b] for k in FAMILIES)]
+    todo = [b for b in trigs if b not in done or done[b].get("conv") != CONV
+            or any(k not in done[b] for k in FAMILIES)]
     if len(sys.argv) > 2:
         todo = todo[:int(sys.argv[2])]
     print(f"{len(done)} done, {len(todo)} to do", flush=True)
