@@ -93,6 +93,9 @@
   details.nums summary { cursor:pointer; color:var(--accent); }
   table.mini { border-collapse:collapse; margin-top:.4rem; font-variant-numeric:tabular-nums; }
   table.mini td, table.mini th { padding:.15rem .7rem .15rem 0; text-align:left; border-bottom:1px solid var(--rule); }
+  table.vt { font-size:.9rem; } table.vt td, table.vt th { padding:.35rem 1rem .35rem 0; white-space:nowrap; }
+  table.vt th { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:650; }
+  .ptable tr.alt td { color:var(--muted); }
 
   /* tooltip */
   .tip { position:fixed; pointer-events:none; z-index:20; background:var(--surface);
@@ -207,7 +210,9 @@
         <span class="when">minutes to hours later &middot; "Final Position" notice</span></div>
       <div class="card step"><h3><span class="num">&#9733;</span><span class="sw mine"></span>My calculation</h3>
         <p>gdt's <code>legacy_DoL</code> on the same <code>MAXRATES</code> minus <code>BCKRATES</code>, with
-          the attitude stored in that packet, 50&ndash;300&nbsp;keV, with scattering off Earth's air. Two gdt fixes are needed: the
+          the attitude stored in that packet, 50&ndash;300&nbsp;keV, with scattering off Earth's air, and with the
+          same family of spectral templates GBM used: Band shapes for notices from ground software 4153,
+          Comptonized shapes from software 4173 on (first seen __SWITCH__). Two gdt fixes are needed: the
           rates come out scrambled and must be reshaped to 14 detectors &times; 8 channels, and the
           background length must be passed equal to the source length.</p>
         <span class="when">one result per MAXRATES packet (k = 0, 1, &hellip;)</span></div>
@@ -217,51 +222,42 @@
   <section class="card">
     <h2>How close are they?</h2>
     <p>For each trigger I compare GBM's <b>first</b> Ground-Auto notice with my calculation on the
-      <b>first</b> MAXRATES packet (k = 0). In <b>__N_SAME__ of __N_CMP__</b> they agree to within 0.02&deg;,
+      <b>first</b> MAXRATES packet (k = 0), using the template family of the notice's software version (next
+      section). In <b>__N_SAME__ of __N_CMP__</b> they agree to within 0.02&deg;,
       which is just the rounding in the notice. __SAME_GRID_SENT__ __GAP_SENT__ __OTHER_SENT__</p>
     <div class="chart" id="hist"></div>
     <details class="nums"><summary>Numbers</summary><div id="hist-tab"></div></details>
   </section>
 
   <section class="card">
-    <h2>Where they don't match: it depends on GBM's software version</h2>
-    <p>Each notice states the version of the ground software that made it. Before the change in late 2019,
-      <b>__V1_NAME__</b> made the notices, and my calculation lands on __V1_SAME__ of __V1_N__ (__V1_P__).
-      Since then <b>__V2_NAME__</b> has made them, and the match drops to __V2_SAME__ of __V2_N__ (__V2_P__).</p>
+    <h2>GBM's software version decides the spectral templates</h2>
+    <p>The DoL compares the counts in the twelve detectors with what a burst at each point of the sky would give,
+      for three assumed spectra (hard, normal and soft), and keeps the best match. gdt ships two families of
+      these templates: Band-function shapes, its default, and Comptonized shapes. Each notice names the
+      ground software that made it, and the two versions use different families. Share of first Ground-Auto
+      notices my k = 0 lands on, with each family:</p>
+    <div class="tscroll"><table class="mini vt">
+      <tr><th>Ground software</th><th>Notices</th><th>Band templates</th><th>Comptonized templates</th><th>Error radius matches too</th></tr>
+      <tr><td><b>4153</b> (__V1_FIRST__ to __V1_LAST__)</td><td>__V1_N__</td><td><b>__V1_BAND__ (__V1_PB__)</b></td><td>__V1_COMP__ (__V1_PC__)</td><td>__V1_ERRM__ of __V1_SAME__ (Band)</td></tr>
+      <tr><td><b>4173</b> (__V2_FIRST__ to __V2_LAST__)</td><td>__V2_N__</td><td>__V2_BAND__ (__V2_PB__)</td><td><b>__V2_COMP__ (__V2_PC__)</b></td><td>__V2_ERRM__ of __V2_SAME__ (Comptonized)</td></tr>
+    </table></div>
+    <p style="margin-top:.9rem">So GBM's automatic ground positions switched from Band to Comptonized templates with software
+      4173. With the right family for each notice, my calculation lands on GBM's position in
+      <b>__N_SAME__ of __N_CMP__</b> (__P_SAME__), and the share holds across the years:</p>
     <div class="chart" id="years"></div>
     <details class="nums"><summary>Numbers</summary><div id="years-tab"></div></details>
-    <p style="margin-top:1rem">The notice also gives the detection significance, which depends only on the counts that
-      went in. That separates two kinds of miss:</p>
-    <ul style="max-width:70ch;margin:0 0 .85rem;padding-left:1.2rem">
-      <li><b>__V1_NAME__ misses: different counts.</b> My significance matches GBM's (within 1%) in only
-        __V1_SIGEQ__ of __V1_MISS__ misses. So the ground software started from slightly different numbers
-        than the ones in the archived trigdat file.</li>
-      <li><b>__V2_NAME__ misses: same counts, different fit.</b> My significance matches GBM's in
-        __V2_SIGEQ__ of __V2_MISS__ misses, yet the best-fit point is a neighbouring point of the 1&deg; grid
-        (median __V2_GRID__&deg; away in the spacecraft frame). So the inputs are the same and
-        something inside the fit changed in __V2_NAME__ that gdt's <code>legacy_DoL</code> doesn't have.</li>
-    </ul>
-    <p>Things I tried on samples of the misses that do <b>not</b> fix them:
-      <ul style="max-width:70ch;margin:.3rem 0 .85rem;padding-left:1.2rem">
-        <li>rounding the rates differently;</li>
-        <li>switching the dead-time correction off;</li>
-        <li>the exact energy edges the notice states (44.032&ndash;279.965&nbsp;keV);</li>
-        <li>backgrounds averaged over other windows before the trigger;</li>
-        <li>the TRIGRATE packet in place of MAXRATES;</li>
-        <li>forcing one spectral template (hard, normal or soft);</li>
-        <li>atmospheric scattering off, or with back-scatter added.</li>
-      </ul>
-      The cause is still open.</p>
   </section>
 
   <section class="card">
-    <h2>Short packets miss more often</h2>
-    <p>Within either version, short packets miss more often. When the first MAXRATES packet is 1&nbsp;s or
-      longer, the positions agree in <b>__LONG_SAME__ of __LONG_N__</b> (__LONG_P__). When it is 0.5&nbsp;s or
-      shorter, they agree in <b>__SHORT_SAME__ of __SHORT_N__</b> (__SHORT_P__). Short packets hold few counts,
-      so a small difference in the inputs or the fit moves the best grid point more easily.</p>
+    <h2>What's left: short packets</h2>
+    <p>__N_MISS__ triggers still land on a different grid point, and nearly all of them have a short first
+      MAXRATES packet. When the packet is 1&nbsp;s or longer, the positions agree in <b>__LONG_SAME__ of
+      __LONG_N__</b> (__LONG_P__). When it is 0.5&nbsp;s or shorter, they agree in only <b>__SHORT_SAME__ of
+      __SHORT_N__</b> (__SHORT_P__).</p>
     <div class="chart" id="ints"></div>
     <details class="nums"><summary>Numbers</summary><div id="ints-tab"></div></details>
+    <p style="margin-top:1rem">__LEFT_SENT__ Short packets hold few counts, so a difference of a count or two
+      per detector is enough to move the best grid point.</p>
   </section>
 
   <section class="card">
@@ -302,7 +298,7 @@
         <div class="sky" id="sky"></div>
         <p class="small">Sky around GBM's first Ground-Auto position, true angular distances from the
           centre; north up, east left. Circles: error radius of GBM's first Ground-Auto (blue) and of
-          my k = 0 (orange). "Close-up" frames those two; "Everything" also fits the flight and final positions
+          my k = 0 (orange). My packets use the notice's template family. "Close-up" frames those two; "Everything" also fits the flight and final positions
           and my other packets.</p>
       </div>
       <div>
@@ -332,7 +328,7 @@
         <th class="sort" data-k="b">Trigger</th><th class="sort" data-k="d">Date</th><th>Class</th>
         <th>GBM Ground-Auto RA, Dec</th><th class="sort" data-k="ge">Err</th><th>&phi;, &theta;</th>
         <th>Mine (k = 0) RA, Dec</th><th class="sort" data-k="me">Err</th><th>&phi;, &theta;</th>
-        <th class="sort" data-k="s">Apart</th><th>Result</th>
+        <th>Templates</th><th class="sort" data-k="s">Apart</th><th>Result</th>
       </tr></thead><tbody></tbody></table></div>
     <p class="small">Click a row to open it above. Click a column name to sort.</p>
   </section>
@@ -577,6 +573,8 @@ function drawSky(R) {
 function fillDetail(R) {
   document.getElementById("vchip").innerHTML = chip(R.st);
   const g1 = R.G[0], m0 = R.M.find(m => m[0] === 0);
+  const FAM = {band: "Band", comp: "Comptonized"}, fam = FAM[R.mdl], ofam = FAM[R.mdl === "band" ? "comp" : "band"];
+  const why = R.ver ? ` I use ${fam} templates, as GBM's software ${R.ver} does.` : ` I use ${fam} templates, as GBM did at that date.`;
   let h;
   if (R.st === "same") h = `<b>Same position.</b> My k = 0 lands ${fs(R.s)} from GBM's first Ground-Auto notice` +
       (g1[3] !== null && Math.abs(g1[3] - m0[6]) < .5 && Math.abs(g1[4] - m0[7]) < .5 ? `, on the same spacecraft grid point (φ ${f(g1[3], 0)}°, θ ${f(g1[4], 0)}°).` : ".");
@@ -588,6 +586,9 @@ function fillDetail(R) {
   else if (R.st === "nognd") h = "<b>No Ground-Auto notice</b> was sent for this trigger. My calculation and any other positions are shown.";
   else if (R.st === "nopage") h = "<b>No GCN notice page</b> for this trigger number" + (R.num ? "" : " (or not fetched yet)") + ".";
   else h = "<b>No calculation:</b> the DoL failed on this trigger's MAXRATES" + (R.merr ? ` (${R.merr})` : "") + ".";
+  const altS = R.mdl === "comp" ? R.sb : R.sc;
+  if (g1 && altS !== null && altS !== undefined) h += why + ` With ${ofam} templates my k = 0 would be ${fs(altS)} away.`;
+  else if (!g1) h += why;
   document.getElementById("vhead").innerHTML = h;
   const rows = [];
   const sw = c => `<span class="sw ${c}"></span>`;
@@ -597,8 +598,10 @@ function fillDetail(R) {
     rows.push(`<tr class="${i === 0 ? "key" : ""}"><td>${sw("gnd")} Ground-Auto #${i + 1}</td><td>${f(g[8], 0)} s</td><td>${f(g[0])}</td><td>${f(g[1])}</td><td>${f(g[2], 2)}</td><td>${f(g[3], 0)}</td><td>${f(g[4], 0)}</td>` +
       `<td class="note">${f(g[5], 3)} s of data, S/W ${g[7] ?? "–"}${bm && bm[0] !== null ? `; closest mine k = ${bm[0]} (${fs(bm[1])})` : ""}</td></tr>`);
   });
-  R.M.forEach(m => rows.push(`<tr class="${m[0] === 0 ? "key" : ""}"><td>${sw("mine")} Mine k = ${m[0]}</td><td>–</td><td>${f(m[3])}</td><td>${f(m[4])}</td><td>${f(m[5], 2)}</td><td>${f(m[6], 0)}</td><td>${f(m[7], 0)}</td>` +
+  R.M.forEach(m => rows.push(`<tr class="${m[0] === 0 ? "key" : ""}"><td>${sw("mine")} Mine k = ${m[0]}, ${fam}</td><td>–</td><td>${f(m[3])}</td><td>${f(m[4])}</td><td>${f(m[5], 2)}</td><td>${f(m[6], 0)}</td><td>${f(m[7], 0)}</td>` +
       `<td class="note">MAXRATES ${f(m[1], 3)} to ${f(m[2], 3)} s (${f(m[2] - m[1], 3)} s)</td></tr>`));
+  (R.Mx || []).forEach(m => rows.push(`<tr class="alt"><td>${sw("mine")} Mine k = ${m[0]}, ${ofam}</td><td>\u2013</td><td>${f(m[3])}</td><td>${f(m[4])}</td><td>${f(m[5], 2)}</td><td>${f(m[6], 0)}</td><td>${f(m[7], 0)}</td>` +
+      `<td class="note">other template family, for comparison</td></tr>`));
   if (R.F) rows.push(`<tr><td>${sw("fin")} Final notice</td><td>${f(R.F[6], 0)} s</td><td>${f(R.F[0])}</td><td>${f(R.F[1])}</td><td>${f(R.F[2], 2)}</td><td>${f(R.F[3], 0)}</td><td>${f(R.F[4], 0)}</td><td class="note">${R.F[5] ? "automatic (RoboBA)" : "made by a person"}</td></tr>`);
   if (R.O) rows.push(`<tr><td>${sw("fin")} Official map</td><td>–</td><td>${f(R.O[0])}</td><td>${f(R.O[1])}</td><td>${f(R.O[2], 2)}</td><td>–</td><td>–</td><td class="note">map header RA_OBJ, DEC_OBJ; LOC_VER ${R.O[3] || "–"}</td></tr>`);
   document.getElementById("ptab").innerHTML = `<thead><tr><th>Position</th><th>Sent</th><th>RA</th><th>Dec</th><th>Err</th><th>φ</th><th>θ</th><th></th></tr></thead><tbody>${rows.join("")}</tbody>`;
@@ -639,7 +642,7 @@ function renderTable() {
     return `<tr data-b="${r.b}"><td class="mono">${r.b}</td><td>${r.d}</td><td>${r.c}</td>` +
       `<td>${g ? f(g[0]) + ", " + f(g[1]) : "–"}</td><td>${g ? f(g[2], 2) : "–"}</td><td>${g && g[3] !== null ? f(g[3], 0) + ", " + f(g[4], 0) : "–"}</td>` +
       `<td>${m ? f(m[3]) + ", " + f(m[4]) : "–"}</td><td>${m ? f(m[5], 2) : "–"}</td><td>${m ? f(m[6], 0) + ", " + f(m[7], 0) : "–"}</td>` +
-      `<td>${r.s !== null ? fs(r.s) : "–"}</td><td>${chip(r.st)}</td></tr>`;
+      `<td>${r.mdl === "comp" ? "Comptonized" : "Band"}</td><td>${r.s !== null ? fs(r.s) : "–"}</td><td>${chip(r.st)}</td></tr>`;
   }).join("");
 }
 
