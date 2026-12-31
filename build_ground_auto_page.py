@@ -25,6 +25,7 @@ import numpy as np
 SITE = "site"
 NOTICES = "data/gcn_notices"
 OUT = "site/ground_auto.html"
+LATER_WIN = "site/later_windows.json"
 ROWS_OUT = "site/ground_auto_rows.json"   # fetched by the page; must sit beside it
 SAME = 0.02      # deg; notice positions are rounded, and the DoL grid is 1 deg
 NEAR = 1.0       # deg
@@ -191,8 +192,9 @@ def summarize(rows):
                         and abs(x["M"][0][8] - x["G"][0][6]) < 0.051)
     S["short_sig"] = [sum(sig_ok(x) for x in short), len(short)]
     S["long_sig"] = [sum(sig_ok(x) for x in long_), len(long_)]
-    S["short_errm"] = sum(1 for x in short if x["st"] == "same" and x["G"][0][2] is not None
-                          and abs(x["M"][0][5] - x["G"][0][2]) <= 0.011)
+    errm = lambda lst: sum(1 for x in lst if x["st"] == "same" and x["G"][0][2] is not None
+                           and abs(x["M"][0][5] - x["G"][0][2]) <= 0.011)
+    S["short_errm"], S["long_errm"] = errm(short), errm(long_)
     # per ground software version: how often each template family lands on the notice
     grp = defaultdict(list)
     for x in have:
@@ -236,7 +238,35 @@ def summarize(rows):
     S["miss_sigeq"] = sum(1 for x in miss if x["G"][0][6] and x["M"][0][8] is not None and np.isfinite(x["M"][0][8])
                           and abs(x["M"][0][8] / x["G"][0][6] - 1) < 0.01)
     S["n_miss"] = len(miss)
+    # misses where GBM's data interval is not my first packet (late notices from the trigdat bins)
+    late = [x for x in miss if x["G"][0][5] is not None and abs(x["G"][0][5] - (x["M"][0][2] - x["M"][0][1])) > 0.01]
+    S["late"] = len(late)
+    rest = [x for x in miss if x not in late]
+    S["rest_sigeq"] = sum(1 for x in rest if x["G"][0][6] is not None and x["M"][0][8] is not None
+                          and abs(x["M"][0][8] - x["G"][0][6]) < 0.051)
+    S["rest_neigh"] = sum(1 for x in rest if x["s"] <= 1.5)
+    S["late_delay"] = [float(np.min([x["G"][0][8] for x in late])), float(np.max([x["G"][0][8] for x in late]))] \
+        if late else None
+    # window search on later notices (later_notice_windows.py), if it has been run
+    S["later_win"] = json.load(open(LATER_WIN)) if os.path.exists(LATER_WIN) else None
     return S
+
+
+def left_sentence(S):
+    """What the first-notice misses that are left look like."""
+    parts = [f"{n(S['n_miss'])} first notices still differ."]
+    if S["late"]:
+        parts.append(f"In {n(S['late'])} of them GBM's data interval is not the first MAXRATES packet: these notices "
+                     f"came late ({S['late_delay'][0]:.0f}&ndash;{S['late_delay'][1]:.0f}&nbsp;s after the trigger, "
+                     f"against {S['delay_median']:.0f}&nbsp;s usually) and use a longer stretch of the trigdat bins, "
+                     "like the later notices below.")
+    rest = S["n_miss"] - S["late"]
+    if rest:
+        sig = ("all have" if S["rest_sigeq"] == rest else f"{n(S['rest_sigeq'])} have")
+        far = rest - S["rest_neigh"]
+        parts.append(f"The other {n(rest)} {sig} my significance, so the counts agree; {n(S['rest_neigh'])} land on "
+                     "a neighbouring grid point about 1&deg; away" + (f" and {n(far)} farther out." if far else "."))
+    return " ".join(parts)
 
 
 def n(x):
@@ -278,7 +308,7 @@ def main():
         "N_NOGND": n(st.get("nognd", 0)), "N_NOPAGE": n(st.get("nopage", 0)),
         "N_NOMINE": n(st.get("nomine", 0)),
         "N_MULTI": n(S["n_multi"]), "N_LATER": n(S["n_later"]), "LATER_SAME": n(S["later_same"]),
-        "LATER_INT": (f"{S['later_int'][0]:.1f} to {S['later_int'][2]:.1f} s (median {S['later_int'][1]:.1f} s)"
+        "LATER_INT": (f"{S['later_int'][0]:g} to {S['later_int'][2]:.1f} s (median {S['later_int'][1]:.1f} s)"
                       if S["later_int"] else "n/a"),
         "FIRST_INT": (f"{S['first_int'][0]:.3f} to {S['first_int'][1]:.3f} s" if S["first_int"] else "n/a"),
         "SHORT_SAME": n(S["short"][0]), "SHORT_N": n(S["short"][1]), "SHORT_P": pct(*S["short"]),
@@ -295,8 +325,10 @@ def main():
         "SHORT_SIG": n(S["short_sig"][0]), "SHORT_SIGN": n(S["short_sig"][1]),
         "LONG_SIG": n(S["long_sig"][0]), "LONG_SIGN": n(S["long_sig"][1]),
         "SHORT_ERRM": n(S["short_errm"]),
-        "LEFT_SENT": (f"In {n(S['miss_sigeq'])} of the {n(S['n_miss'])} remaining misses my significance equals "
-                      "GBM's to within 1%, so the counts agree and only the fit lands elsewhere."),
+        "LONG_ERRM": n(S["long_errm"]),
+        "LEFT_SENT": left_sentence(S),
+        "LATER_WIN": n(S["later_win"]["second"][0]) if S["later_win"] else "n/a",
+        "LATER_WIN_N": n(S["later_win"]["second"][1]) if S["later_win"] else "n/a",
         "PENDING": (f"Still running: my calculation for {n(pending_dol)} triggers and notice pages for "
                     f"{n(pending_pg)}. This page is rebuilt when they finish."
                     if (pending_dol or pending_pg) else ""),

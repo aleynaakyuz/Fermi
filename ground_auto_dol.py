@@ -16,12 +16,16 @@ Two gdt 2.2.2 workarounds:
   * legacy_DoL uses bgduration only in the detector mask
     c_brates / bgduration > 100, with c_brates already scaled to sduration, so
     pass bgduration = sduration.
+  * GBM uses the nominal packet length (0.512, 2.048, 4.096 s ...), not the difference
+    of the stored start and end times (0.5119999647 s ...). The int32 truncations in
+    the DoL make this worth one count now and then, which moves near-tied positions
+    and changes the error radius.
   * Packets shorter than 1.024 s: the archived trigdat rates are counts / (duration /
     1.024), so rate x duration is 1.024 x the true counts. For these packets GBM's
-    ground software uses the true counts (it reproduces the notice significance in
-    262 of 316 short-packet triggers, against 36 for gdt's rate x duration), so the
-    source rates are divided by 1.024 first. Packets of 1.024 s and longer are used
-    as gdt reads them, which matches the notice significance in 98% of triggers.
+    ground software truncates rate / 1.024 in single precision (C-style int cast),
+    giving the true counts. With both rules the first Ground notice is reproduced in
+    317 of 320 short packets (error radius in 299) and 1,327 of 1,347 long ones
+    (radius 1,228); 16 of the long misses are late notices made from other data.
 The scattering step uses fast_scatter (bit-identical, ~20x faster).
 
 Usage:  python ground_auto_dol.py [workers] [max_triggers]
@@ -45,7 +49,7 @@ OUT = "site/gnd_all.json"
 NOMINAL_EDGES = [3.4, 10, 22, 44, 95, 300, 500, 800, 2000.]
 CRANGE = (3, 4)
 SHORT = 1.0           # s; packets shorter than this get the true-counts source rates
-CONV = 2              # bump when the convention changes; older entries are redone where it matters
+CONV = 3              # bump when the convention changes; older entries are redone where it matters
 
 
 def make_dol(family):
@@ -63,9 +67,9 @@ def dol_on_maxrates(t, k, family="band"):
     m, br = t.maxrates[k], t.backrates
     M = np.asarray(m.all_rates).reshape(14, 8)
     B = np.asarray(br.all_rates).reshape(14, 8)
-    sdur = float(m.time_range[1] - m.time_range[0])
+    sdur = round(float(m.time_range[1] - m.time_range[0]), 3)      # nominal length
     if sdur < SHORT:
-        M = M / 1.024
+        M = np.floor(M.astype(np.float32) / np.float32(1.024))       # true counts, truncated
     fsw = t.fsw_locations[-1].location
     loc = make_dol(family).eval(list(CRANGE), np.rint(M).astype(np.int32), np.rint(B).astype(np.int32),
                             sdur, sdur, np.asarray(m.eic, float), np.asarray(m._quats, float),
@@ -96,10 +100,6 @@ def one(args):
                 continue
             out[key] = []
             for k in range(t.num_maxrates):
-                m0 = old.get(k)
-                if m0 and "dur" in m0 and m0["dur"] >= SHORT:     # long packets are unchanged by CONV 2
-                    out[key].append(m0)
-                    continue
                 try:
                     loc, m = dol_on_maxrates(t, k, family)
                     bst = loc["best"]

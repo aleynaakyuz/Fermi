@@ -212,8 +212,9 @@
         <p>gdt's <code>legacy_DoL</code> on the same <code>MAXRATES</code> minus <code>BCKRATES</code>, with
           the attitude stored in that packet, 50&ndash;300&nbsp;keV, with scattering off Earth's air, and with the
           same family of spectral templates GBM used: Band shapes for notices from ground software 4153,
-          Comptonized shapes from software 4173 on (first seen __SWITCH__). For packets shorter than 1.024&nbsp;s
-          the source counts are the true counts (see below). Two gdt fixes are needed: the
+          Comptonized shapes from software 4173 on (first seen __SWITCH__). The packet length is the nominal one
+          (0.512&nbsp;s, not the 0.5119999647&nbsp;s between the stored times), and for packets shorter than
+          1.024&nbsp;s the source counts are the true counts, truncated (see below). Two gdt fixes are needed: the
           rates come out scrambled and must be reshaped to 14 detectors &times; 8 channels, and the
           background length must be passed equal to the source length.</p>
         <span class="when">one result per MAXRATES packet (k = 0, 1, &hellip;)</span></div>
@@ -250,25 +251,31 @@
   </section>
 
   <section class="card">
-    <h2>Short packets: GBM uses the true counts</h2>
+    <h2>Short packets and the packet length</h2>
     <p>The rates stored in the archived trigdat file are whole numbers equal to the counts divided by
       (duration&nbsp;&divide;&nbsp;1.024). A 0.128&nbsp;s packet with 24 counts, for example, is stored as 192 counts/s,
       which is 24&nbsp;&divide;&nbsp;0.125. gdt multiplies the rate back by the duration, so it works with 1.024 times
-      the true counts. For packets of 1.024&nbsp;s and longer GBM's software does the same: my significance matches
-      the notice in <b>__LONG_SIG__ of __LONG_SIGN__</b>. For shorter packets it uses the true counts. With that
-      rule my significance matches the notice in <b>__SHORT_SIG__ of __SHORT_SIGN__</b> short packets, against 36
-      with gdt's reading.</p>
-    <p>With both fixes (template family and short-packet counts), the positions agree in <b>__LONG_SAME__ of
-      __LONG_N__</b> triggers whose first packet is 1&nbsp;s or longer (__LONG_P__), and in <b>__SHORT_SAME__ of
-      __SHORT_N__</b> with a packet of 0.5&nbsp;s or shorter (__SHORT_P__; it was 120 before this rule).</p>
+      the true counts. For packets of 1.024&nbsp;s and longer GBM's software does the same. For shorter packets it
+      goes back to the true counts, and it <b>truncates</b>: it takes the whole-number part of
+      rate&nbsp;&divide;&nbsp;1.024 in single precision, the way a C integer cast does, rather than rounding it.
+      Both for short and long packets it uses the <b>nominal</b> packet length (0.512&nbsp;s, 2.048&nbsp;s,
+      &hellip;) rather than the difference of the stored start and end times, which is a hair shorter or longer.</p>
+    <p>Both details change the counts by at most one in a detector, and that is enough. The fit's &chi;&sup2; is
+      very flat near its minimum: where my position used to differ, GBM's point was a median 0.04 above my best
+      point in &chi;&sup2;, usually the neighbouring grid point. The error radius is even more sensitive, since it
+      averages the grid points that sit 2.3 above the minimum. One count in one detector can move it by 30%.</p>
+    <div class="tscroll"><table class="mini vt">
+      <tr><th>First packets</th><th>Rule</th><th>Significance</th><th>Position</th><th>Error radius too</th></tr>
+      <tr><td rowspan="3">shorter than 1.024&nbsp;s (__SHORT_N__)</td><td>gdt's reading</td><td>36</td><td>120</td><td>&ndash;</td></tr>
+      <tr><td>true counts, rounded</td><td>266</td><td>194</td><td>28</td></tr>
+      <tr><td><b>true counts, truncated; nominal length</b></td><td><b>__SHORT_SIG__</b></td><td><b>__SHORT_SAME__</b></td><td><b>__SHORT_ERRM__</b></td></tr>
+      <tr><td rowspan="2">1.024&nbsp;s and longer (__LONG_N__)</td><td>stored times</td><td>1,311</td><td>1,319</td><td>1,114</td></tr>
+      <tr><td><b>nominal length</b></td><td><b>__LONG_SIG__</b></td><td><b>__LONG_SAME__</b></td><td><b>__LONG_ERRM__</b></td></tr>
+    </table></div>
+    <p style="margin-top:.9rem">Share of positions that agree, by the length of GBM's data interval:</p>
     <div class="chart" id="ints"></div>
     <details class="nums"><summary>Numbers</summary><div id="ints-tab"></div></details>
-    <p style="margin-top:1rem">__N_MISS__ triggers still land on a different grid point, nearly all with short
-      packets. __LEFT_SENT__ Even where short-packet positions agree, the error radius matches in only
-      __SHORT_ERRM__ of them, so the fit's &chi;&sup2; map still differs a little. Things that do <b>not</b> close
-      the gap: using 0.5&nbsp;s instead of 0.512&nbsp;s (and so on) everywhere in the fit, passing the true counts
-      unrounded, taking the dead time from the stored rates, and other roundings of the background. The cause is
-      still open.</p>
+    <p style="margin-top:1rem">__LEFT_SENT__</p>
   </section>
 
   <section class="card">
@@ -282,9 +289,12 @@
   <section class="card">
     <h2>Later Ground notices</h2>
     <p>__N_MULTI__ triggers got more than one Ground notice (__N_LATER__ later notices in all). The later
-      ones use longer stretches of data, __LATER_INT__, built from the trigdat time bins rather than a
-      MAXRATES packet, so I don't expect a MAXRATES packet to match them. __LATER_SAME__ of them still
-      match one of my packets to within 0.02&deg;. Each trigger's view below lists them all.</p>
+      ones use longer stretches of data, __LATER_INT__, and only __LATER_SAME__ of them match one of my
+      MAXRATES packets to within 0.02&deg;. They are made from the trigdat time bins instead: the same fit on a run
+      of consecutive 1.024&nbsp;s bins, with the <code>BCKRATES</code> background and the attitude of the middle
+      bin. Searching every run of the notice's length, this reproduces <b>__LATER_WIN__</b> of __LATER_WIN_N__ second
+      notices I tried. How GBM chooses the run is not in the notice, and for the rest the background or the
+      exact counts probably differ. Each trigger's view below lists all its notices.</p>
   </section>
 
   <section class="card" id="viewer">
